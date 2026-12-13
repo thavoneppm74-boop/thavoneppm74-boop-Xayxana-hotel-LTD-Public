@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BedDouble,
   Bell,
+  Building2,
   CheckCircle2,
   Coffee,
   Copy,
@@ -39,12 +40,15 @@ import {
   isBookingNewCheckInToday,
   needsDiningCardClosureBeforeCheckout,
   PAYMENT_METHOD_LABELS,
+  resolveHotelBuildings,
+  resolveRecordBuildingId,
   ROOM_STATUS_LABELS,
   ROOM_TYPE_DEFAULTS,
   summarizeBookingMeals,
   type Booking,
   type CurrencyCode,
   type Floor,
+  type HotelBuilding,
   type HotelSettings,
   type MealLog,
   type OnlineBooking,
@@ -332,9 +336,43 @@ export function FloorsRoomsView({
   );
   const [cancelMarkCleaning, setCancelMarkCleaning] = useState(false);
 
+  const resolvedBuildings = useMemo(
+    () => resolveHotelBuildings(hotelSettings),
+    [hotelSettings]
+  );
+
+  const buildingMap = useMemo(() => {
+    const m = new Map<string, HotelBuilding>();
+    resolvedBuildings.forEach((b) => m.set(b.id, b));
+    return m;
+  }, [resolvedBuildings]);
+
+  const buildingOrderMap = useMemo(() => {
+    const m = new Map<string, number>();
+    resolvedBuildings.forEach((b, idx) => m.set(b.id, idx));
+    return m;
+  }, [resolvedBuildings]);
+
+  const floorByIdMap = useMemo(() => {
+    const m = new Map<string, Floor>();
+    floors.forEach((f) => m.set(f.id, f));
+    return m;
+  }, [floors]);
+
+  const getBuildingName = (buildingId?: string | null): string => {
+    const id = resolveRecordBuildingId(buildingId);
+    return buildingMap.get(id)?.name || 'ຫຼັງທີ 1 (ຕຶກຫຼັກ)';
+  };
+
   const sortedFloors = useMemo(
-    () => [...floors].sort((a, b) => a.floorNumber - b.floorNumber),
-    [floors]
+    () =>
+      [...floors].sort(
+        (a, b) =>
+          (buildingOrderMap.get(resolveRecordBuildingId(a.buildingId)) ?? 999) -
+            (buildingOrderMap.get(resolveRecordBuildingId(b.buildingId)) ?? 999) ||
+          a.floorNumber - b.floorNumber
+      ),
+    [floors, buildingOrderMap]
   );
 
   const visibleFloors = useMemo(() => {
@@ -1234,6 +1272,7 @@ export function FloorsRoomsView({
             },
           ];
           const palette = floorPastels[idx % floorPastels.length];
+          const floorBuildingName = getBuildingName(floor.buildingId);
           return (
             <button
               key={floor.id}
@@ -1243,10 +1282,16 @@ export function FloorsRoomsView({
                 isSelected ? palette.active : palette.idle
               }`}
             >
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="text-sm font-semibold">ຊັ້ນ {floor.floorNumber}</span>
+              <div className="flex items-center justify-between gap-1.5 mb-1.5">
+                <div className="min-w-0 flex flex-wrap items-center gap-1.5">
+                  <span className="text-sm font-semibold whitespace-nowrap">ຊັ້ນ {floor.floorNumber}</span>
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/85 border border-slate-200/90 text-[10px] font-semibold text-teal-900 max-w-[140px]">
+                    <Building2 className="w-2.5 h-2.5 text-teal-700 shrink-0" />
+                    <span className="truncate">{floorBuildingName}</span>
+                  </span>
+                </div>
                 <span
-                  className={`text-xs font-mono tabular-nums font-semibold ${palette.countText}`}
+                  className={`text-xs font-mono tabular-nums font-semibold shrink-0 ${palette.countText}`}
                 >
                   {total} ຫ້ອງ
                 </span>
@@ -1344,12 +1389,17 @@ export function FloorsRoomsView({
               })
               .sort((a, b) => a.roomNumber.localeCompare(b.roomNumber, undefined, { numeric: true }));
             const totalInFloor = allFloorRooms.length;
+            const floorBuildingName = getBuildingName(floor.buildingId);
 
             return (
               <section key={floor.id} className="bg-gradient-to-br from-white via-slate-50/40 to-white border border-slate-200 rounded-xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
                   <div>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 text-xs font-bold shrink-0">
+                        <Building2 className="w-3.5 h-3.5 text-teal-700" />
+                        <span>{floorBuildingName}</span>
+                      </span>
                       <h3 className="text-base font-semibold text-slate-900">{floor.name}</h3>
                       <span className="text-xs text-slate-500 font-mono tabular-nums">
                         · {totalInFloor} ຫ້ອງ
@@ -2240,7 +2290,7 @@ export function FloorsRoomsView({
             <span className="font-mono">
               ຫ້ອງ {activeRoom.roomNumber}{' '}
               <span className="font-sans text-xs font-normal text-slate-500">
-                · ຊັ້ນ {activeRoom.floorNumber} · {getRoomTypeLabel(activeRoom.roomType, roomTypes)}
+                · ຊັ້ນ {activeRoom.floorNumber} · {getBuildingName(activeRoom.buildingId ?? floorByIdMap.get(activeRoom.floorId)?.buildingId)} · {getRoomTypeLabel(activeRoom.roomType, roomTypes)}
               </span>
             </span>
           ) : (

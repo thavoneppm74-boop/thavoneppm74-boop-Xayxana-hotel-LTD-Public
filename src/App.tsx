@@ -1356,7 +1356,7 @@ function HotelAppShell() {
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
+        <nav className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto no-scrollbar">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.key;
@@ -1476,7 +1476,7 @@ function HotelAppShell() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto bg-white">
+            <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto no-scrollbar bg-white">
               {visibleNavItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.key;

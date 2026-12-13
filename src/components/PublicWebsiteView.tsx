@@ -1780,13 +1780,13 @@ export function PublicWebsiteView({
                                       {style.label}
                                     </span>
                                   </div>
-                                  <div className="text-center py-0.5">
-                                    <div className="text-base sm:text-lg font-extrabold font-mono text-teal-900 tabular-nums leading-tight tracking-tight">
+                                  <div className="flex items-baseline justify-center gap-1 py-1 whitespace-nowrap overflow-hidden">
+                                    <span className="text-[15px] sm:text-base xl:text-[17px] font-extrabold font-mono text-teal-900 tabular-nums leading-none tracking-tight">
                                       {formatMoney(room.nightlyRate, currency)}
-                                    </div>
-                                    <div className="text-[10px] font-medium text-slate-500 leading-none mt-0.5">
+                                    </span>
+                                    <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 leading-none">
                                       / ຄືນ
-                                    </div>
+                                    </span>
                                   </div>
                                   <div className={`flex items-center justify-between gap-1 text-[11px] pt-1 border-t ${style.divider}`}>
                                     <span className="text-slate-700 font-medium truncate">
@@ -2511,13 +2511,13 @@ export function PublicWebsiteView({
                                     </span>
                                   </div>
 
-                                  <div className="text-center py-0.5">
-                                    <div className="text-base sm:text-lg font-extrabold font-mono text-teal-900 tabular-nums leading-tight tracking-tight">
+                                  <div className="flex items-baseline justify-center gap-1 py-1 whitespace-nowrap overflow-hidden">
+                                    <span className="text-[15px] sm:text-base xl:text-[17px] font-extrabold font-mono text-teal-900 tabular-nums leading-none tracking-tight">
                                       {formatMoney(room.nightlyRate, currency)}
-                                    </div>
-                                    <div className="text-[10px] font-medium text-slate-500 leading-none mt-0.5">
+                                    </span>
+                                    <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 leading-none">
                                       / ຄືນ
-                                    </div>
+                                    </span>
                                   </div>
 
                                   <div className={`flex items-center justify-between gap-1 text-[11px] pt-1.5 border-t ${style.divider}`}>

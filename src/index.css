@@ -12,6 +12,17 @@
     scroll-behavior: smooth;
   }
 
+  html,
+  body {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
+
   @media (max-width: 1023px) {
     html {
       font-size: clamp(11px, 1.65vw, 14.5px);

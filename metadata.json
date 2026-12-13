@@ -1,0 +1,8 @@
+{
+  "name": "Remix Xayxana Hotel LTD",
+  "description": "ລະບົບບໍລິຫານຈັດການໂຮງແຮມ (ມີລະບົບບັນຊີລາຍຮັບ-ລາຍຈ່າຍຄົບວົງຈອນ ສຳລັບ Xayxana Hotel LTD)",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

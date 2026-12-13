@@ -1,0 +1,834 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'xayxanahotel@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) || (
+            exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+          )
+        )
+      );
+    }
+
+    function isStaff() {
+      return isSignedIn() && (
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff'
+        ) || (
+          exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+          && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true
+        )
+      );
+    }
+
+    function isHotelOperator() {
+      return isAdmin() || isStaff();
+    }
+
+    function isValidDateStr(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStr(val) {
+      return val is string && val.size() == 5 && val.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
+    function isValidRoomTypeCode(val) {
+      return val is string && val.size() >= 1 && val.size() <= 40 && val.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStaffUids(arr) {
+      return arr is list && arr.size() <= 20 && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidExtraServices(arr) {
+      return arr is list && arr.size() <= 20 && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 60));
+    }
+
+    function isValidPermissionsList(arr) {
+      return arr is list && arr.size() <= 20 && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 40));
+    }
+
+    // 3. Identity & Public Submission Validators
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'position', 'permissions', 'assignedBuildingId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.role in ['admin', 'staff', 'pending']
+        && (!('position' in data) || (data.position is string && data.position.size() <= 60))
+        && (!('permissions' in data) || isValidPermissionsList(data.permissions))
+        && (!('assignedBuildingId' in data) || (data.assignedBuildingId is string && data.assignedBuildingId.size() <= 64 && (data.assignedBuildingId == '' || data.assignedBuildingId.matches('^[a-zA-Z0-9_\\-]+$'))))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffMember(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'active', 'addedByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'active', 'position', 'permissions', 'assignedBuildingId', 'addedByUid', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.active is bool
+        && (!('position' in data) || (data.position is string && data.position.size() <= 60))
+        && (!('permissions' in data) || isValidPermissionsList(data.permissions))
+        && (!('assignedBuildingId' in data) || (data.assignedBuildingId is string && data.assignedBuildingId.size() <= 64 && (data.assignedBuildingId == '' || data.assignedBuildingId.matches('^[a-zA-Z0-9_\\-]+$'))))
+        && data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'roleLabel', 'displayAsOwner',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('roleLabel' in data) || (data.roleLabel is string && data.roleLabel.size() <= 80))
+        && (!('displayAsOwner' in data) || data.displayAsOwner is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOnlineBooking(data) {
+      return data.keys().hasAll([
+          'requestCode', 'roomId', 'roomNumber', 'floorId', 'floorNumber',
+          'roomType', 'nightlyRate', 'guestName', 'guestPhone', 'guestsCount',
+          'checkInDate', 'checkOutDate', 'nights', 'totalAmount', 'notes',
+          'status', 'replyMessage', 'bookingId', 'requesterUid', 'requesterEmail',
+          'staffUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestCode', 'roomId', 'roomNumber', 'floorId', 'floorNumber',
+          'roomType', 'nightlyRate', 'guestName', 'guestPhone', 'guestsCount',
+          'checkInDate', 'checkOutDate', 'nights', 'totalAmount',
+          'includeBreakfast', 'hotelDining', 'includeLunch', 'includeDinner', 'notes',
+          'status', 'replyMessage', 'bookingId', 'cancelToken', 'cancelProof',
+          'requesterUid', 'requesterEmail',
+          'staffUids', 'createdAt', 'updatedAt'
+        ])
+        && data.requestCode is string && data.requestCode.size() >= 3 && data.requestCode.size() <= 30
+        && isValidId(data.roomId)
+        && data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 20
+        && isValidId(data.floorId)
+        && data.floorNumber is int && data.floorNumber >= 1 && data.floorNumber <= 50
+        && isValidRoomTypeCode(data.roomType)
+        && isNumber(data.nightlyRate) && data.nightlyRate >= 0 && data.nightlyRate <= 1000000000
+        && data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 120
+        && data.guestPhone is string && data.guestPhone.size() <= 40
+        && data.guestsCount is int && data.guestsCount >= 1 && data.guestsCount <= 20
+        && isValidDateStr(data.checkInDate)
+        && isValidDateStr(data.checkOutDate)
+        && data.nights is int && data.nights >= 1 && data.nights <= 365
+        && isNumber(data.totalAmount) && data.totalAmount >= 0 && data.totalAmount <= 10000000000
+        && (!('includeBreakfast' in data) || data.includeBreakfast is bool)
+        && (!('hotelDining' in data) || data.hotelDining is bool)
+        && (!('includeLunch' in data) || data.includeLunch is bool)
+        && (!('includeDinner' in data) || data.includeDinner is bool)
+        && data.notes is string && data.notes.size() <= 500
+        && data.status in ['pending', 'confirmed', 'rejected', 'cancelled']
+        && data.replyMessage is string && data.replyMessage.size() <= 500
+        && data.bookingId is string && data.bookingId.size() <= 128
+        && (!('cancelToken' in data) || (data.cancelToken is string && data.cancelToken.size() <= 64))
+        && (!('cancelProof' in data) || (data.cancelProof is string && data.cancelProof.size() <= 64))
+        && isValidId(data.requesterUid)
+        && data.requesterEmail is string && data.requesterEmail.size() <= 200
+        && isValidStaffUids(data.staffUids)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOnlineBookingReply(data) {
+      return data.keys().hasAll([
+          'requestCode', 'roomId', 'roomNumber', 'floorNumber', 'roomType',
+          'checkInDate', 'checkOutDate', 'nights', 'totalAmount',
+          'status', 'replyMessage', 'bookingId', 'requesterUid', 'staffUids',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestCode', 'roomId', 'roomNumber', 'floorNumber', 'roomType',
+          'checkInDate', 'checkOutDate', 'nights', 'totalAmount',
+          'status', 'replyMessage', 'bookingId', 'requesterUid', 'staffUids',
+          'createdAt', 'updatedAt'
+        ])
+        && data.requestCode is string && data.requestCode.size() >= 3 && data.requestCode.size() <= 30
+        && isValidId(data.roomId)
+        && data.roomNumber is string && data.roomNumber.size() >= 1 && data.roomNumber.size() <= 20
+        && data.floorNumber is int && data.floorNumber >= 1 && data.floorNumber <= 50
+        && isValidRoomTypeCode(data.roomType)
+        && isValidDateStr(data.checkInDate)
+        && isValidDateStr(data.checkOutDate)
+        && data.nights is int && data.nights >= 1 && data.nights <= 365
+        && isNumber(data.totalAmount) && data.totalAmount >= 0 && data.totalAmount <= 10000000000
+        && data.status in ['pending', 'confirmed', 'rejected', 'cancelled']
+        && data.replyMessage is string && data.replyMessage.size() <= 500
+        && data.bookingId is string && data.bookingId.size() <= 128
+        && isValidId(data.requesterUid)
+        && isValidStaffUids(data.staffUids)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOnlineMeetingRequest(data) {
+      return data.keys().hasAll([
+          'requestCode', 'title', 'locationOrRoom', 'organizerName', 'organizerPhone',
+          'date', 'days', 'timeSlot', 'guestsCount', 'pricingMode',
+          'roomRatePerDay', 'packageRatePerPerson', 'includeSnacks', 'includeTranslation',
+          'translationProvider', 'translationLanguage', 'translationRatePerDay',
+          'extraServices', 'estimatedTotal', 'notes', 'status', 'replyMessage',
+          'operationId', 'requesterUid', 'requesterEmail', 'staffUids',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestCode', 'title', 'locationOrRoom', 'organizerName', 'organizerPhone',
+          'date', 'days', 'timeSlot', 'guestsCount', 'eventType', 'pricingMode',
+          'roomRatePerDay', 'packageRatePerPerson', 'includeSnacks', 'includeTranslation',
+          'translationProvider', 'translationLanguage', 'translationRatePerDay',
+          'extraServices', 'estimatedTotal', 'notes', 'status', 'replyMessage',
+          'operationId', 'cancelToken', 'cancelProof',
+          'requesterUid', 'requesterEmail', 'staffUids', 'createdAt', 'updatedAt'
+        ])
+        && data.requestCode is string && data.requestCode.size() >= 3 && data.requestCode.size() <= 30
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.locationOrRoom is string && data.locationOrRoom.size() <= 100
+        && data.organizerName is string && data.organizerName.size() >= 1 && data.organizerName.size() <= 120
+        && data.organizerPhone is string && data.organizerPhone.size() <= 40
+        && isValidDateStr(data.date)
+        && data.days is int && data.days >= 1 && data.days <= 365
+        && data.timeSlot is string && data.timeSlot.size() <= 80
+        && data.guestsCount is int && data.guestsCount >= 1 && data.guestsCount <= 5000
+        && (!('eventType' in data) || data.eventType in ['meeting', 'banquet'])
+        && data.pricingMode in ['room_only', 'package_per_person']
+        && isNumber(data.roomRatePerDay) && data.roomRatePerDay >= 0 && data.roomRatePerDay <= 1000000000
+        && isNumber(data.packageRatePerPerson) && data.packageRatePerPerson >= 0 && data.packageRatePerPerson <= 1000000000
+        && data.includeSnacks is bool
+        && data.includeTranslation is bool
+        && data.translationProvider in ['self', 'hotel']
+        && data.translationLanguage is string && data.translationLanguage.size() <= 60
+        && isNumber(data.translationRatePerDay) && data.translationRatePerDay >= 0 && data.translationRatePerDay <= 1000000000
+        && isValidExtraServices(data.extraServices)
+        && isNumber(data.estimatedTotal) && data.estimatedTotal >= 0 && data.estimatedTotal <= 10000000000
+        && data.notes is string && data.notes.size() <= 500
+        && data.status in ['pending', 'confirmed', 'rejected', 'cancelled']
+        && data.replyMessage is string && data.replyMessage.size() <= 500
+        && data.operationId is string && data.operationId.size() <= 128
+        && (!('cancelToken' in data) || (data.cancelToken is string && data.cancelToken.size() <= 64))
+        && (!('cancelProof' in data) || (data.cancelProof is string && data.cancelProof.size() <= 64))
+        && isValidId(data.requesterUid)
+        && data.requesterEmail is string && data.requesterEmail.size() <= 200
+        && isValidStaffUids(data.staffUids)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOnlineMeetingReply(data) {
+      return data.keys().hasAll([
+          'requestCode', 'title', 'locationOrRoom', 'date', 'days', 'guestsCount',
+          'pricingMode', 'estimatedTotal', 'status', 'replyMessage', 'operationId',
+          'requesterUid', 'staffUids', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestCode', 'title', 'locationOrRoom', 'date', 'days', 'guestsCount',
+          'eventType', 'pricingMode', 'estimatedTotal', 'status', 'replyMessage', 'operationId',
+          'requesterUid', 'staffUids', 'createdAt', 'updatedAt'
+        ])
+        && data.requestCode is string && data.requestCode.size() >= 3 && data.requestCode.size() <= 30
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.locationOrRoom is string && data.locationOrRoom.size() <= 100
+        && isValidDateStr(data.date)
+        && data.days is int && data.days >= 1 && data.days <= 365
+        && data.guestsCount is int && data.guestsCount >= 1 && data.guestsCount <= 5000
+        && (!('eventType' in data) || data.eventType in ['meeting', 'banquet'])
+        && data.pricingMode in ['room_only', 'package_per_person']
+        && isNumber(data.estimatedTotal) && data.estimatedTotal >= 0 && data.estimatedTotal <= 10000000000
+        && data.status in ['pending', 'confirmed', 'rejected', 'cancelled']
+        && data.replyMessage is string && data.replyMessage.size() <= 500
+        && data.operationId is string && data.operationId.size() <= 128
+        && isValidId(data.requesterUid)
+        && isValidStaffUids(data.staffUids)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicMeetingSlot(data) {
+      return data.keys().hasAll([
+          'isPublic', 'locationOrRoom', 'date', 'days', 'timeSlot',
+          'status', 'sourceKind', 'staffUids', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'isPublic', 'locationOrRoom', 'date', 'days', 'timeSlot',
+          'status', 'sourceKind', 'staffUids', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.isPublic is bool
+        && data.locationOrRoom is string && data.locationOrRoom.size() >= 1 && data.locationOrRoom.size() <= 100
+        && isValidDateStr(data.date)
+        && data.days is int && data.days >= 1 && data.days <= 365
+        && data.timeSlot is string && data.timeSlot.size() <= 80
+        && data.status in ['pending', 'in_progress', 'completed', 'confirmed', 'cancelled']
+        && data.sourceKind in ['operation', 'online_request']
+        && isValidStaffUids(data.staffUids)
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicNotification(data) {
+      return data.keys().hasAll([
+          'type', 'title', 'message', 'roomId', 'roomNumber', 'floorNumber',
+          'bookingId', 'onlineRequestId', 'read', 'staffUids',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'type', 'title', 'message', 'roomId', 'roomNumber', 'floorNumber',
+          'bookingId', 'onlineRequestId', 'operationId', 'read', 'staffUids',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.type in ['online_booking', 'online_meeting', 'online_cancelled']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 400
+        && data.read == false
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules (Wide & resilient for verified Hotel Operators; strict RBAC & public guards)
+    match /hotelSettings/{settingId} {
+      allow get, list: if isHotelOperator();
+      allow create, update: if isValidId(settingId)
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /floors/{floorId} {
+      allow get, list: if isHotelOperator();
+      allow create, update: if isValidId(floorId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(floorId) && isAdmin();
+    }
+
+    match /rooms/{roomId} {
+      allow get, list: if isHotelOperator();
+      allow create: if isValidId(roomId)
+        && isHotelOperator()
+        && incoming().keys().hasAll(['floorId', 'roomNumber', 'status', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roomId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(roomId) && isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow get, list: if isHotelOperator();
+      allow create: if isValidId(bookingId)
+        && isHotelOperator()
+        && incoming().keys().hasAll(['bookingCode', 'roomId', 'guestName', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookingId)
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookingId)
+        && isStaff()
+        && incoming().updatedAt == request.time
+        && (!(existing().status in ['checked_out', 'cancelled']) || incoming().status == existing().status);
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    match /mealLogs/{logId} {
+      allow get, list: if isHotelOperator();
+      allow create: if isValidId(logId)
+        && isHotelOperator()
+        && incoming().keys().hasAll(['bookingId', 'mealType', 'date', 'servedByUid', 'createdAt', 'updatedAt'])
+        && incoming().servedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(logId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(logId) && isHotelOperator();
+    }
+
+    match /transactions/{transactionId} {
+      allow get, list: if isHotelOperator();
+      allow create: if isValidId(transactionId)
+        && isHotelOperator()
+        && incoming().keys().hasAll(['type', 'category', 'amount', 'date', 'createdByUid', 'createdAt', 'updatedAt'])
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(transactionId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(transactionId) && isHotelOperator();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedAdmin() && incoming().role == 'admin') ||
+          (isOwner(userId) && incoming().role == 'pending')
+        );
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isBootstrappedAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'position', 'permissions', 'assignedBuildingId', 'displayName', 'photoURL', 'updatedAt']);
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existing().role != 'admin'
+        && incoming().role != 'admin'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'position', 'permissions', 'assignedBuildingId', 'displayName', 'photoURL', 'updatedAt']);
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isOwner(userId)
+        && incoming().role == existing().role
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+      allow delete: if isValidId(userId) && isBootstrappedAdmin();
+      allow delete: if isValidId(userId) && isAdmin() && existing().role != 'admin';
+    }
+
+    match /staff/{staffId} {
+      allow get: if isValidId(staffId) && (isOwner(staffId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(staffId)
+        && isValidStaffMember(incoming())
+        && incoming().uid == staffId
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(staffId)
+        && isValidStaffMember(incoming())
+        && incoming().uid == existing().uid
+        && incoming().addedByUid == existing().addedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'active', 'position', 'permissions', 'assignedBuildingId', 'updatedAt']);
+      allow delete: if isValidId(staffId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(adminId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isBootstrappedAdmin();
+      allow update: if isValidId(adminId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isBootstrappedAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'roleLabel', 'displayAsOwner', 'updatedAt']);
+      allow delete: if isValidId(adminId) && isBootstrappedAdmin();
+    }
+
+    match /publicHotelInfo/{infoId} {
+      allow get: if isValidId(infoId) && (resource == null || resource.data.isPublic == true || isHotelOperator());
+      allow list: if isHotelOperator() || resource.data.isPublic == true;
+      allow create, update: if isValidId(infoId)
+        && (isAdmin() || (isHotelOperator() && (infoId == 'display_bill' || infoId == 'display_video')))
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /publicRooms/{roomId} {
+      allow get: if isValidId(roomId) && (resource == null || resource.data.isPublic == true || isHotelOperator());
+      allow list: if isHotelOperator() || resource.data.isPublic == true;
+      allow create, update: if isValidId(roomId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(roomId) && isAdmin();
+    }
+
+    match /publicDisplayScreens/{screenId} {
+      allow get: if isValidId(screenId) && (resource == null || resource.data.isPublic == true || isHotelOperator());
+      allow list: if isHotelOperator();
+      allow create, update: if isValidId(screenId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /onlineBookings/{requestId} {
+      allow get: if isValidId(requestId) && (isHotelOperator() || (isSignedIn() && resource.data.requesterUid == request.auth.uid));
+      allow list: if isHotelOperator() || (isSignedIn() && resource.data.requesterUid == request.auth.uid);
+      allow create: if isValidId(requestId)
+        && isValidOnlineBooking(incoming())
+        && incoming().status == 'pending'
+        && incoming().replyMessage == ''
+        && incoming().bookingId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedUser() && incoming().requesterUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().requesterUid == 'guest_public' && incoming().requesterEmail == '')
+        );
+      allow update: if isValidId(requestId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isValidOnlineBooking(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().requestCode == existing().requestCode
+        && incoming().roomId == existing().roomId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isVerifiedUser()
+        && existing().requesterUid == request.auth.uid
+        && existing().status == 'pending'
+        && incoming().status == 'cancelled'
+        && incoming().bookingId == existing().bookingId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replyMessage', 'updatedAt']);
+      allow update: if isValidId(requestId)
+        && isValidOnlineBooking(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().requestCode == existing().requestCode
+        && incoming().roomId == existing().roomId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !isSignedIn()
+        && existing().requesterUid == 'guest_public'
+        && existing().status == 'pending'
+        && incoming().status == 'cancelled'
+        && incoming().bookingId == existing().bookingId
+        && ('cancelToken' in existing())
+        && existing().cancelToken is string
+        && existing().cancelToken.size() >= 12
+        && ('cancelProof' in incoming())
+        && incoming().cancelProof == existing().cancelToken
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replyMessage', 'cancelProof', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /onlineBookingReplies/{requestId} {
+      allow get: if isValidId(requestId);
+      allow list: if isHotelOperator() || (isSignedIn() && resource.data.requesterUid == request.auth.uid);
+      allow create: if isValidId(requestId)
+        && isValidOnlineBookingReply(incoming())
+        && incoming().status == 'pending'
+        && incoming().replyMessage == ''
+        && incoming().bookingId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/onlineBookings/$(requestId))
+        && (
+          (isVerifiedUser() && incoming().requesterUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().requesterUid == 'guest_public')
+        );
+      allow update: if isValidId(requestId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isValidOnlineBookingReply(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().requestCode == existing().requestCode
+        && incoming().roomId == existing().roomId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isVerifiedUser()
+        && existing().requesterUid == request.auth.uid
+        && existing().status == 'pending'
+        && incoming().status == 'cancelled'
+        && incoming().bookingId == existing().bookingId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replyMessage', 'updatedAt']);
+      allow update: if isValidId(requestId)
+        && isValidOnlineBookingReply(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().requestCode == existing().requestCode
+        && incoming().roomId == existing().roomId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !isSignedIn()
+        && existing().requesterUid == 'guest_public'
+        && existing().status == 'pending'
+        && incoming().status == 'cancelled'
+        && incoming().bookingId == existing().bookingId
+        && getAfter(/databases/$(database)/documents/onlineBookings/$(requestId)).data.status == 'cancelled'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replyMessage', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /onlineMeetingRequests/{requestId} {
+      allow get: if isValidId(requestId) && (isHotelOperator() || (isSignedIn() && resource.data.requesterUid == request.auth.uid));
+      allow list: if isHotelOperator() || (isSignedIn() && resource.data.requesterUid == request.auth.uid);
+      allow create: if isValidId(requestId)
+        && isValidOnlineMeetingRequest(incoming())
+        && incoming().status == 'pending'
+        && incoming().replyMessage == ''
+        && incoming().operationId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedUser() && incoming().requesterUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().requesterUid == 'guest_public' && incoming().requesterEmail == '')
+        );
+      allow update: if isValidId(requestId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isValidOnlineMeetingRequest(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().requestCode == existing().requestCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isVerifiedUser()
+        && existing().requesterUid == request.auth.uid
+        && existing().status == 'pending'
+        && incoming().status == 'cancelled'
+        && incoming().operationId == existing().operationId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replyMessage', 'updatedAt']);
+      allow update: if isValidId(requestId)
+        && isValidOnlineMeetingRequest(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().requestCode == existing().requestCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !isSignedIn()
+        && existing().requesterUid == 'guest_public'
+        && existing().status == 'pending'
+        && incoming().status == 'cancelled'
+        && incoming().operationId == existing().operationId
+        && ('cancelToken' in existing())
+        && existing().cancelToken is string
+        && existing().cancelToken.size() >= 12
+        && ('cancelProof' in incoming())
+        && incoming().cancelProof == existing().cancelToken
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replyMessage', 'cancelProof', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /onlineMeetingReplies/{requestId} {
+      allow get: if isValidId(requestId);
+      allow list: if isHotelOperator() || (isSignedIn() && resource.data.requesterUid == request.auth.uid);
+      allow create: if isValidId(requestId)
+        && isValidOnlineMeetingReply(incoming())
+        && incoming().status == 'pending'
+        && incoming().replyMessage == ''
+        && incoming().operationId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/onlineMeetingRequests/$(requestId))
+        && (
+          (isVerifiedUser() && incoming().requesterUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().requesterUid == 'guest_public')
+        );
+      allow update: if isValidId(requestId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isValidOnlineMeetingReply(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().requestCode == existing().requestCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isVerifiedUser()
+        && existing().requesterUid == request.auth.uid
+        && existing().status == 'pending'
+        && incoming().status == 'cancelled'
+        && incoming().operationId == existing().operationId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replyMessage', 'updatedAt']);
+      allow update: if isValidId(requestId)
+        && isValidOnlineMeetingReply(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().requestCode == existing().requestCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !isSignedIn()
+        && existing().requesterUid == 'guest_public'
+        && existing().status == 'pending'
+        && incoming().status == 'cancelled'
+        && incoming().operationId == existing().operationId
+        && getAfter(/databases/$(database)/documents/onlineMeetingRequests/$(requestId)).data.status == 'cancelled'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'replyMessage', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /publicMeetingSlots/{slotId} {
+      allow get: if isValidId(slotId) && (resource == null || resource.data.isPublic == true || isHotelOperator());
+      allow list: if isHotelOperator() || resource.data.isPublic == true;
+      allow create: if isValidId(slotId)
+        && isHotelOperator()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow create: if isValidId(slotId)
+        && isValidPublicMeetingSlot(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().isPublic == true
+        && incoming().sourceKind == 'online_request'
+        && incoming().status == 'pending'
+        && existsAfter(/databases/$(database)/documents/onlineMeetingRequests/$(slotId))
+        && (
+          (isVerifiedUser() && incoming().createdByUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().createdByUid == 'guest_public')
+        );
+      allow update: if isValidId(slotId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(slotId)
+        && isValidPublicMeetingSlot(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().sourceKind == 'online_request'
+        && existing().status == 'pending'
+        && incoming().status == 'cancelled'
+        && incoming().isPublic == false
+        && getAfter(/databases/$(database)/documents/onlineMeetingRequests/$(slotId)).data.status == 'cancelled'
+        && (
+          (isVerifiedUser() && existing().createdByUid == request.auth.uid) ||
+          (!isSignedIn() && existing().createdByUid == 'guest_public')
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isPublic', 'status', 'updatedAt']);
+      allow delete: if isValidId(slotId) && isHotelOperator();
+    }
+
+    match /notifications/{notifId} {
+      allow get, list: if isHotelOperator();
+      allow create: if isValidId(notifId)
+        && isHotelOperator()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow create: if isValidId(notifId)
+        && isValidPublicNotification(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedUser() && incoming().createdByUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().createdByUid == 'guest_public')
+        );
+      allow update: if isValidId(notifId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(notifId) && isHotelOperator();
+    }
+
+    match /roomTypes/{typeId} {
+      allow get: if isValidId(typeId) && (resource == null || resource.data.isPublic == true || isHotelOperator());
+      allow list: if isHotelOperator() || resource.data.isPublic == true;
+      allow create, update: if isValidId(typeId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(typeId) && isAdmin();
+    }
+
+    match /meetingHalls/{hallId} {
+      allow get: if isValidId(hallId) && (resource == null || resource.data.isPublic == true || isHotelOperator());
+      allow list: if isHotelOperator() || resource.data.isPublic == true;
+      allow create, update: if isValidId(hallId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(hallId) && isAdmin();
+    }
+
+    match /hotelOperations/{opId} {
+      allow get, list: if isHotelOperator();
+      allow create, update: if isValidId(opId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(opId) && isHotelOperator();
+    }
+
+    match /customCategories/{catId} {
+      allow get, list: if isHotelOperator();
+      allow create, update: if isValidId(catId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(catId) && isHotelOperator();
+    }
+
+    match /employees/{employeeId} {
+      allow get, list: if isHotelOperator();
+      allow create, update: if isValidId(employeeId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(employeeId) && isAdmin();
+    }
+
+    match /payrollRecords/{payrollId} {
+      allow get, list: if isHotelOperator();
+      allow create, update: if isValidId(payrollId)
+        && isHotelOperator()
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(payrollId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,1349 @@
+{
+  "entities": {
+    "HotelSettings": {
+      "title": "HotelSettings",
+      "description": "Global configuration for Thavone Grand Hotel",
+      "type": "object",
+      "properties": {
+        "hotelName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the hotel"
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Physical address of the hotel"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Contact telephone number"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Public contact email address"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["LAK", "THB", "USD"],
+          "description": "Primary currency code"
+        },
+        "checkInTime": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "maxLength": 5,
+          "description": "Standard check-in time HH:mm"
+        },
+        "checkOutTime": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "maxLength": 5,
+          "description": "Standard check-out time HH:mm"
+        },
+        "breakfastPrice": { "type": "number" },
+        "lunchPrice": { "type": "number" },
+        "dinnerPrice": { "type": "number" },
+        "positionSalaries": { "type": "object" },
+        "heroTitle": { "type": "string", "maxLength": 150 },
+        "heroSubtitle": { "type": "string", "maxLength": 400 },
+        "heroImageUrl": { "type": "string", "maxLength": 200000 },
+        "aboutTitle": { "type": "string", "maxLength": 150 },
+        "aboutDescription": { "type": "string", "maxLength": 600 },
+        "aboutImageUrl": { "type": "string", "maxLength": 200000 },
+        "aboutHighlights": {
+          "type": "array",
+          "description": "Up to 8 public highlight strings"
+        },
+        "buildings": {
+          "type": "array",
+          "description": "Multi-building / multi-counter definitions (up to 10 buildings)"
+        },
+        "initialized": {
+          "type": "boolean",
+          "description": "Whether initial 5-floor structure has been seeded"
+        },
+        "staffUids": {
+          "type": "array",
+          "description": "Bounded list of authorized staff UIDs (max 20)"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "hotelName",
+        "address",
+        "phone",
+        "currency",
+        "checkInTime",
+        "checkOutTime",
+        "initialized",
+        "staffUids",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Floor": {
+      "title": "Floor",
+      "description": "A physical floor in the hotel (starts with 5 floors, extensible)",
+      "type": "object",
+      "properties": {
+        "floorNumber": {
+          "type": "integer",
+          "description": "Numeric floor index (1 to 50)"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Floor title e.g. ຊັ້ນ 1 - Lobby & Standard"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Notes about the floor"
+        },
+        "buildingId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64,
+          "description": "Assigned hotel building/counter ID"
+        },
+        "staffUids": {
+          "type": "array",
+          "description": "Bounded list of authorized staff UIDs (max 20)"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "floorNumber",
+        "name",
+        "description",
+        "staffUids",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "An individual hotel room belonging to a floor",
+      "type": "object",
+      "properties": {
+        "floorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "floorNumber": {
+          "type": "integer"
+        },
+        "buildingId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "roomNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "roomType": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 40
+        },
+        "nightlyRate": {
+          "type": "number"
+        },
+        "capacity": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "occupied", "reserved", "cleaning", "maintenance"]
+        },
+        "currentBookingId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "currentGuestName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "staffUids": {
+          "type": "array",
+          "description": "Bounded list of authorized staff UIDs (max 20)"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "floorId",
+        "floorNumber",
+        "roomNumber",
+        "roomType",
+        "nightlyRate",
+        "capacity",
+        "status",
+        "currentBookingId",
+        "currentGuestName",
+        "notes",
+        "staffUids",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Guest reservation and stay record",
+      "type": "object",
+      "properties": {
+        "bookingCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30
+        },
+        "roomId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "roomNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "floorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "floorNumber": {
+          "type": "integer"
+        },
+        "buildingId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "guestPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "guestIdNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "guestsCount": {
+          "type": "integer"
+        },
+        "checkInDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "checkOutDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "nights": {
+          "type": "integer"
+        },
+        "nightlyRate": {
+          "type": "number"
+        },
+        "extraCharges": {
+          "type": "number"
+        },
+        "mealCharges": {
+          "type": "number"
+        },
+        "discountAmount": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "checked_in", "checked_out", "cancelled"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["direct", "online"]
+        },
+        "groupCode": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "groupName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "includeBreakfast": {
+          "type": "boolean"
+        },
+        "freeBreakfast": {
+          "type": "boolean"
+        },
+        "hotelDining": {
+          "type": "boolean"
+        },
+        "includeLunch": {
+          "type": "boolean"
+        },
+        "freeLunch": {
+          "type": "boolean"
+        },
+        "includeDinner": {
+          "type": "boolean"
+        },
+        "freeDinner": {
+          "type": "boolean"
+        },
+        "diningChecklistClosed": {
+          "type": "boolean"
+        },
+        "diningGuestNames": {
+          "type": "array",
+          "description": "Custom guest labels for room dining check-off (max 20)"
+        },
+        "diningExemptGuests": {
+          "type": "array",
+          "description": "Guest labels marked as exempt/free children for dining (max 20)"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "staffUids": {
+          "type": "array",
+          "description": "Bounded list of authorized staff UIDs (max 20)"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "bookedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "checkedInAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "checkedOutAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "bookingCode",
+        "roomId",
+        "roomNumber",
+        "floorId",
+        "floorNumber",
+        "guestName",
+        "guestPhone",
+        "guestIdNumber",
+        "guestsCount",
+        "checkInDate",
+        "checkOutDate",
+        "nights",
+        "nightlyRate",
+        "extraCharges",
+        "totalAmount",
+        "paidAmount",
+        "status",
+        "notes",
+        "staffUids",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial income or expense ledger entry",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["income", "expense"]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "room_charge",
+            "breakfast_dining",
+            "meeting_rental",
+            "fnb",
+            "services",
+            "deposit",
+            "other_income",
+            "payroll",
+            "utilities",
+            "kitchen_supplies",
+            "supplies",
+            "maintenance",
+            "tax_fees",
+            "marketing_other",
+            "other_expense"
+          ]
+        },
+        "customCategoryLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "itemName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unitLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "subUnitLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "packSize": {
+          "type": "integer"
+        },
+        "entryUnitMode": {
+          "type": "string",
+          "enum": ["pack", "sub"]
+        },
+        "baseQuantity": {
+          "type": "number"
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "bank_transfer", "card"]
+        },
+        "bookingId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "roomNumber": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "floorNumber": {
+          "type": "integer"
+        },
+        "referenceNo": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "buildingId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "staffUids": {
+          "type": "array",
+          "description": "Bounded list of authorized staff UIDs (max 20)"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "type",
+        "category",
+        "amount",
+        "date",
+        "description",
+        "paymentMethod",
+        "bookingId",
+        "roomNumber",
+        "floorNumber",
+        "referenceNo",
+        "staffUids",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and access role",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff", "pending"]
+        },
+        "position": { "type": "string", "maxLength": 60 },
+        "permissions": { "type": "array" },
+        "assignedBuildingId": { "type": "string", "maxLength": 64 },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized hotel staff member granted access by Admin",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "position": { "type": "string", "maxLength": 60 },
+        "permissions": { "type": "array" },
+        "assignedBuildingId": { "type": "string", "maxLength": 64 },
+        "addedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "active",
+        "addedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized hotel administrator record with optional hotel owner display metadata",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "roleLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "displayAsOwner": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "PublicRoom": {
+      "title": "PublicRoom",
+      "description": "Public non-PII room catalog exposed to signed-in online booking customers",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "roomId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "floorId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "floorNumber": { "type": "integer" },
+        "floorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "roomType": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 40 },
+        "nightlyRate": { "type": "number" },
+        "capacity": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["available", "occupied", "reserved", "cleaning", "maintenance"]
+        },
+        "staffUids": { "type": "array" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "isPublic",
+        "roomId",
+        "floorId",
+        "floorNumber",
+        "floorName",
+        "roomNumber",
+        "roomType",
+        "nightlyRate",
+        "capacity",
+        "status",
+        "staffUids",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OnlineBooking": {
+      "title": "OnlineBooking",
+      "description": "Online guest reservation request with hotel staff confirmation reply",
+      "type": "object",
+      "properties": {
+        "requestCode": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "roomId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "floorId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "floorNumber": { "type": "integer" },
+        "roomType": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 40 },
+        "nightlyRate": { "type": "number" },
+        "guestName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "guestPhone": { "type": "string", "maxLength": 40 },
+        "guestsCount": { "type": "integer" },
+        "checkInDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "checkOutDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "nights": { "type": "integer" },
+        "totalAmount": { "type": "number" },
+        "includeBreakfast": { "type": "boolean" },
+        "hotelDining": { "type": "boolean" },
+        "includeLunch": { "type": "boolean" },
+        "includeDinner": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "rejected", "cancelled"] },
+        "replyMessage": { "type": "string", "maxLength": 500 },
+        "bookingId": { "type": "string", "maxLength": 128 },
+        "cancelToken": { "type": "string", "maxLength": 64 },
+        "cancelProof": { "type": "string", "maxLength": 64 },
+        "requesterUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "requesterEmail": { "type": "string", "maxLength": 200 },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestCode",
+        "roomId",
+        "roomNumber",
+        "floorId",
+        "floorNumber",
+        "roomType",
+        "nightlyRate",
+        "guestName",
+        "guestPhone",
+        "guestsCount",
+        "checkInDate",
+        "checkOutDate",
+        "nights",
+        "totalAmount",
+        "notes",
+        "status",
+        "replyMessage",
+        "bookingId",
+        "requesterUid",
+        "requesterEmail",
+        "staffUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicHotelInfo": {
+      "title": "PublicHotelInfo",
+      "description": "Public non-PII business contact & storefront configuration for Thavone Grand Hotel",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "hotelName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "currency": { "type": "string", "enum": ["LAK", "THB", "USD"] },
+        "checkInTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "maxLength": 5 },
+        "checkOutTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "maxLength": 5 },
+        "breakfastPrice": { "type": "number" },
+        "lunchPrice": { "type": "number" },
+        "dinnerPrice": { "type": "number" },
+        "heroTitle": { "type": "string", "maxLength": 150 },
+        "heroSubtitle": { "type": "string", "maxLength": 400 },
+        "heroImageUrl": { "type": "string", "maxLength": 200000 },
+        "aboutTitle": { "type": "string", "maxLength": 150 },
+        "aboutDescription": { "type": "string", "maxLength": 600 },
+        "aboutImageUrl": { "type": "string", "maxLength": 200000 },
+        "aboutHighlights": {
+          "type": "array",
+          "description": "Up to 8 public highlight strings"
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "isPublic",
+        "hotelName",
+        "address",
+        "phone",
+        "email",
+        "currency",
+        "checkInTime",
+        "checkOutTime",
+        "updatedAt"
+      ]
+    },
+    "OnlineBookingReply": {
+      "title": "OnlineBookingReply",
+      "description": "Non-PII booking status and staff confirmation reply mirror readable by requestId",
+      "type": "object",
+      "properties": {
+        "requestCode": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "roomId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "floorNumber": { "type": "integer" },
+        "roomType": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 40 },
+        "checkInDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "checkOutDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "nights": { "type": "integer" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "rejected", "cancelled"] },
+        "replyMessage": { "type": "string", "maxLength": 500 },
+        "bookingId": { "type": "string", "maxLength": 128 },
+        "requesterUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestCode",
+        "roomId",
+        "roomNumber",
+        "floorNumber",
+        "roomType",
+        "checkInDate",
+        "checkOutDate",
+        "nights",
+        "totalAmount",
+        "status",
+        "replyMessage",
+        "bookingId",
+        "requesterUid",
+        "staffUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HotelNotification": {
+      "title": "HotelNotification",
+      "description": "Real-time booking and room check-out alerts for hotel operators",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "new_booking",
+            "online_booking",
+            "online_meeting",
+            "banquet_kitchen",
+            "online_confirmed",
+            "online_cancelled",
+            "checkout"
+          ]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "roomId": { "type": "string", "maxLength": 128 },
+        "roomNumber": { "type": "string", "maxLength": 20 },
+        "floorNumber": { "type": "integer" },
+        "bookingId": { "type": "string", "maxLength": 128 },
+        "onlineRequestId": { "type": "string", "maxLength": 128 },
+        "operationId": { "type": "string", "maxLength": 128 },
+        "read": { "type": "boolean" },
+        "staffUids": { "type": "array" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "type",
+        "title",
+        "message",
+        "roomId",
+        "roomNumber",
+        "floorNumber",
+        "bookingId",
+        "onlineRequestId",
+        "read",
+        "staffUids",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomTypeConfig": {
+      "title": "RoomTypeConfig",
+      "description": "Customizable hotel room types with pricing, capacity, description, and Google Drive share photo URL",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "defaultRate": { "type": "number" },
+        "capacity": { "type": "integer" },
+        "areaSqm": { "type": "number" },
+        "description": { "type": "string", "maxLength": 500 },
+        "photoUrl": { "type": "string", "maxLength": 1000 },
+        "isPublic": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "staffUids": { "type": "array" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code",
+        "name",
+        "defaultRate",
+        "capacity",
+        "areaSqm",
+        "description",
+        "photoUrl",
+        "isPublic",
+        "sortOrder",
+        "staffUids",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HotelOperation": {
+      "title": "HotelOperation",
+      "description": "Meeting rooms, rentals, restaurant/breakfast orders, and maintenance/renovation tasks",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["meeting_rental", "dining_breakfast", "maintenance"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "locationOrRoom": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "days": { "type": "integer" },
+        "timeSlot": { "type": "string", "maxLength": 80 },
+        "customerOrAssignee": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "guestsCount": { "type": "integer" },
+        "eventType": { "type": "string", "enum": ["meeting", "banquet"] },
+        "pricingMode": { "type": "string", "enum": ["room_only", "package_per_person"] },
+        "banquetPricingMode": { "type": "string", "enum": ["venue_only", "per_table", "package_per_person"] },
+        "roomRatePerDay": { "type": "number" },
+        "packageRatePerPerson": { "type": "number" },
+        "tablesCount": { "type": "integer" },
+        "ratePerTable": { "type": "number" },
+        "drinksProvider": { "type": "string", "enum": ["self", "hotel"] },
+        "drinksFee": { "type": "number" },
+        "bandProvider": { "type": "string", "enum": ["none", "self", "hotel"] },
+        "bandFee": { "type": "number" },
+        "amount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "bank_transfer", "card"] },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "cancelled"] },
+        "linkedTransactionId": { "type": "string", "maxLength": 128 },
+        "includeSnacks": { "type": "boolean" },
+        "includeTranslation": { "type": "boolean" },
+        "translationProvider": { "type": "string", "enum": ["self", "hotel"] },
+        "translationLanguage": { "type": "string", "maxLength": 60 },
+        "translationRatePerDay": { "type": "number" },
+        "discountMode": { "type": "string", "enum": ["amount", "percent"] },
+        "discountValue": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "onlineMeetingRequestId": { "type": "string", "maxLength": 128 },
+        "extraServices": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "staffUids": { "type": "array" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "kind",
+        "title",
+        "locationOrRoom",
+        "date",
+        "timeSlot",
+        "customerOrAssignee",
+        "customerPhone",
+        "guestsCount",
+        "amount",
+        "paidAmount",
+        "paymentMethod",
+        "status",
+        "linkedTransactionId",
+        "notes",
+        "staffUids",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomTransactionCategory": {
+      "title": "CustomTransactionCategory",
+      "description": "User-defined income or expense ledger categories",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "staffUids": { "type": "array" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "label", "staffUids", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "MealLog": {
+      "title": "MealLog",
+      "description": "Served guest meal history record billed on check-out",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "roomId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "roomNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "guestName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "guestsCount": { "type": "integer" },
+        "paidGuestsCount": { "type": "integer" },
+        "dinerNames": {
+          "type": "array",
+          "description": "List of guest names/slots who ate this meal (max 20)"
+        },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "mealType": { "type": "string", "enum": ["breakfast", "lunch", "dinner"] },
+        "unitPrice": { "type": "number" },
+        "isFree": { "type": "boolean" },
+        "totalCharge": { "type": "number" },
+        "servedByUid": { "type": "string", "maxLength": 128 },
+        "servedByName": { "type": "string", "maxLength": 120 },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bookingId", "roomId", "roomNumber", "guestName", "guestsCount",
+        "date", "mealType", "unitPrice", "isFree", "totalCharge",
+        "servedByUid", "servedByName", "staffUids", "createdAt", "updatedAt"
+      ]
+    },
+    "OnlineMeetingRequest": {
+      "title": "OnlineMeetingRequest",
+      "description": "Online meeting room booking request with package, translation, and days",
+      "type": "object",
+      "properties": {
+        "requestCode": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "locationOrRoom": { "type": "string", "maxLength": 100 },
+        "organizerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "organizerPhone": { "type": "string", "maxLength": 40 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "days": { "type": "integer" },
+        "timeSlot": { "type": "string", "maxLength": 80 },
+        "guestsCount": { "type": "integer" },
+        "eventType": { "type": "string", "enum": ["meeting", "banquet"] },
+        "pricingMode": { "type": "string", "enum": ["room_only", "package_per_person"] },
+        "roomRatePerDay": { "type": "number" },
+        "packageRatePerPerson": { "type": "number" },
+        "includeSnacks": { "type": "boolean" },
+        "includeTranslation": { "type": "boolean" },
+        "translationProvider": { "type": "string", "enum": ["self", "hotel"] },
+        "translationLanguage": { "type": "string", "maxLength": 60 },
+        "translationRatePerDay": { "type": "number" },
+        "extraServices": { "type": "array" },
+        "estimatedTotal": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "rejected", "cancelled"] },
+        "replyMessage": { "type": "string", "maxLength": 500 },
+        "operationId": { "type": "string", "maxLength": 128 },
+        "cancelToken": { "type": "string", "maxLength": 64 },
+        "cancelProof": { "type": "string", "maxLength": 64 },
+        "requesterUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "requesterEmail": { "type": "string", "maxLength": 200 },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestCode", "title", "locationOrRoom", "organizerName", "organizerPhone",
+        "date", "days", "timeSlot", "guestsCount", "pricingMode", "roomRatePerDay",
+        "packageRatePerPerson", "includeSnacks", "includeTranslation", "translationProvider",
+        "translationLanguage", "translationRatePerDay", "extraServices", "estimatedTotal",
+        "notes", "status", "replyMessage", "operationId", "requesterUid", "requesterEmail",
+        "staffUids", "createdAt", "updatedAt"
+      ]
+    },
+    "OnlineMeetingReply": {
+      "title": "OnlineMeetingReply",
+      "description": "Non-PII online meeting request status & reply mirror",
+      "type": "object",
+      "properties": {
+        "requestCode": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "locationOrRoom": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "days": { "type": "integer" },
+        "guestsCount": { "type": "integer" },
+        "eventType": { "type": "string", "enum": ["meeting", "banquet"] },
+        "pricingMode": { "type": "string", "enum": ["room_only", "package_per_person"] },
+        "estimatedTotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "rejected", "cancelled"] },
+        "replyMessage": { "type": "string", "maxLength": 500 },
+        "operationId": { "type": "string", "maxLength": 128 },
+        "requesterUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "staffUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestCode", "title", "locationOrRoom", "date", "days", "guestsCount",
+        "pricingMode", "estimatedTotal", "status", "replyMessage", "operationId",
+        "requesterUid", "staffUids", "createdAt", "updatedAt"
+      ]
+    },
+    "PublicMeetingSlot": {
+      "title": "PublicMeetingSlot",
+      "description": "Non-PII meeting/banquet schedule slot for public availability checks",
+      "type": "object",
+      "properties": {
+        "isPublic": { "type": "boolean" },
+        "locationOrRoom": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "days": { "type": "integer" },
+        "timeSlot": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed", "confirmed", "cancelled"] },
+        "sourceKind": { "type": "string", "enum": ["operation", "online_request"] },
+        "staffUids": { "type": "array" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "isPublic", "locationOrRoom", "date", "days", "timeSlot",
+        "status", "sourceKind", "staffUids", "createdByUid", "createdAt", "updatedAt"
+      ]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Hotel HR staff registry with position, gender, salary, and resignation archive",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "positionCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "positionLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "gender": { "type": "string", "enum": ["female", "male"] },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "linkedUid": { "type": "string", "maxLength": 128 },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "employmentType": { "type": "string", "enum": ["new", "existing"] },
+        "monthlySalary": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "resigned"] },
+        "resignedDate": { "type": "string", "maxLength": 10 },
+        "resignReason": { "type": "string", "maxLength": 300 },
+        "photoUrl": { "type": "string", "maxLength": 150000 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "staffUids": { "type": "array" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName", "positionCode", "positionLabel", "gender", "phone", "email",
+        "linkedUid", "startDate", "employmentType", "monthlySalary", "status",
+        "resignedDate", "resignReason", "notes", "staffUids", "createdByUid",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "PayrollRecord": {
+      "title": "PayrollRecord",
+      "description": "Monthly salary payment record with payment date and verifier",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "positionLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "monthKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}$", "maxLength": 7 },
+        "amount": { "type": "number" },
+        "paidDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "paymentMethod": { "type": "string", "enum": ["cash", "bank_transfer", "card"] },
+        "verifiedByUid": { "type": "string", "maxLength": 128 },
+        "verifiedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "linkedTransactionId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "staffUids": { "type": "array" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "employeeId", "employeeName", "positionLabel", "monthKey", "amount",
+        "paidDate", "paymentMethod", "verifiedByUid", "verifiedByName",
+        "linkedTransactionId", "notes", "staffUids", "createdByUid",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "MeetingHallConfig": {
+      "title": "MeetingHallConfig",
+      "description": "Customizable hotel meeting & banquet halls synced to public booking page",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "typeLabel": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "capacity": { "type": "integer" },
+        "baseRatePerDay": { "type": "number" },
+        "supportsBanquet": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 500 },
+        "isPublic": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "staffUids": { "type": "array" },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code", "name", "typeLabel", "capacity", "baseRatePerDay",
+        "supportsBanquet", "description", "isPublic", "sortOrder",
+        "staffUids", "createdByUid", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/hotelSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/HotelSettings" },
+      "description": "Global hotel settings document (id: main)"
+    },
+    "/publicHotelInfo/{infoId}": {
+      "schema": { "$ref": "#/entities/PublicHotelInfo" },
+      "description": "Public non-PII hotel showcase info (id: main)"
+    },
+    "/floors/{floorId}": {
+      "schema": { "$ref": "#/entities/Floor" },
+      "description": "Hotel floors collection (supports adding unlimited floors)"
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Hotel rooms linked to floors via floorId"
+    },
+    "/publicRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/PublicRoom" },
+      "description": "Public non-PII room availability catalog for public & online booking"
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Guest reservations and check-in/check-out records"
+    },
+    "/mealLogs/{logId}": {
+      "schema": { "$ref": "#/entities/MealLog" },
+      "description": "Served breakfast/lunch/dinner meal logs added to guest check-out bill"
+    },
+    "/onlineBookings/{requestId}": {
+      "schema": { "$ref": "#/entities/OnlineBooking" },
+      "description": "Online guest booking requests and confirmation replies"
+    },
+    "/onlineBookingReplies/{requestId}": {
+      "schema": { "$ref": "#/entities/OnlineBookingReply" },
+      "description": "Non-PII online booking confirmation status and staff reply messages"
+    },
+    "/onlineMeetingRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/OnlineMeetingRequest" },
+      "description": "Online meeting room booking requests"
+    },
+    "/onlineMeetingReplies/{requestId}": {
+      "schema": { "$ref": "#/entities/OnlineMeetingReply" },
+      "description": "Non-PII online meeting request status & reply mirror"
+    },
+    "/publicMeetingSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/PublicMeetingSlot" },
+      "description": "Non-PII meeting/banquet schedule slots for public availability checking"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/HotelNotification" },
+      "description": "Real-time booking and room check-out notifications"
+    },
+    "/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Complete income and expense ledger for daily/monthly/yearly reporting"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles isolated by owner or admin"
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Authorized hotel staff access registry"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized hotel administrators registry"
+    },
+    "/roomTypes/{typeId}": {
+      "schema": { "$ref": "#/entities/RoomTypeConfig" },
+      "description": "Customizable hotel room types with Google Drive photo URLs"
+    },
+    "/meetingHalls/{hallId}": {
+      "schema": { "$ref": "#/entities/MeetingHallConfig" },
+      "description": "Customizable hotel meeting and banquet halls synced to public booking page"
+    },
+    "/hotelOperations/{opId}": {
+      "schema": { "$ref": "#/entities/HotelOperation" },
+      "description": "Meeting rooms, rentals, restaurant/breakfast orders, and maintenance records"
+    },
+    "/customCategories/{catId}": {
+      "schema": { "$ref": "#/entities/CustomTransactionCategory" },
+      "description": "Custom income and expense categories added by hotel staff"
+    },
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Hotel HR employee registry and resignation archive"
+    },
+    "/payrollRecords/{payrollId}": {
+      "schema": { "$ref": "#/entities/PayrollRecord" },
+      "description": "Employee monthly salary payment records with verifier"
+    }
+  }
+}

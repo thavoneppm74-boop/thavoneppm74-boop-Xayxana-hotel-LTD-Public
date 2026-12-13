@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans Lao", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Noto Sans Lao", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans Lao", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  @media (max-width: 1023px) {
+    html {
+      font-size: clamp(11px, 1.65vw, 14.5px);
+    }
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    transition:
+      transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      opacity 150ms ease;
+  }
+
+  button:not(:disabled):hover,
+  a[href]:hover {
+    transform: translateY(-1.5px);
+  }
+
+  button:not(:disabled):active,
+  a[href]:active {
+    transform: translateY(0px) scale(0.985);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button:not(:disabled):hover,
+    a[href]:hover,
+    button:not(:disabled):active,
+    a[href]:active {
+      transform: none;
+    }
+
+    .animate-bell-ring {
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes bell-ring {
+  0%,
+  52%,
+  100% {
+    transform: rotate(0deg);
+  }
+  58% {
+    transform: rotate(18deg);
+  }
+  64% {
+    transform: rotate(-18deg);
+  }
+  70% {
+    transform: rotate(14deg);
+  }
+  76% {
+    transform: rotate(-14deg);
+  }
+  82% {
+    transform: rotate(8deg);
+  }
+  88% {
+    transform: rotate(-6deg);
+  }
+}
+
+.animate-bell-ring {
+  transform-origin: 50% 15%;
+  animation: bell-ring 1.6s ease-in-out infinite;
+}
+
+.floating-bell-label {
+  text-shadow:
+    0 1px 0 #ffffff,
+    0 -1px 0 #ffffff,
+    1px 0 0 #ffffff,
+    -1px 0 0 #ffffff,
+    0 2px 4px rgba(15, 23, 42, 0.14);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .printable-final-bill,
+  .printable-final-bill * {
+    visibility: visible !important;
+  }
+  .printable-final-bill {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 20px !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .print-hidden {
+    display: none !important;
+  }
+}

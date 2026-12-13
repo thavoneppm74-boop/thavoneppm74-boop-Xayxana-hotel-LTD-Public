@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="lo">
+  <head>
+    <meta charset="UTF-8" />
+    <meta id="app-viewport" name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var displayMode = params.get('display');
+          if (displayMode === 'customer' || displayMode === 'video') return;
+          var applyDesktopParityViewport = function () {
+            var vp = document.getElementById('app-viewport');
+            if (!vp) return;
+            var sw = Math.min(window.screen.width || 0, window.outerWidth || window.screen.width || 9999);
+            var isTouchOrCompact =
+              ('ontouchstart' in window || navigator.maxTouchPoints > 0 || sw < 1100) && sw > 0 && sw < 1180;
+            if (isTouchOrCompact) {
+              var targetWidth = 1180;
+              var scale = Math.max(0.25, Math.min(1, sw / targetWidth));
+              vp.setAttribute(
+                'content',
+                'width=' +
+                  targetWidth +
+                  ', initial-scale=' +
+                  scale.toFixed(4) +
+                  ', minimum-scale=0.25, maximum-scale=3, user-scalable=yes'
+              );
+            } else {
+              vp.setAttribute('content', 'width=device-width, initial-scale=1.0');
+            }
+          };
+          applyDesktopParityViewport();
+          window.addEventListener('orientationchange', function () {
+            setTimeout(applyDesktopParityViewport, 120);
+          });
+        } catch (e) {}
+      })();
+    </script>
+    <meta name="theme-color" content="#0B5D56" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Xayxana Hotel" />
+    <link rel="icon" href="/app-icon.ico?v=2" sizes="any" />
+    <link rel="shortcut icon" href="/app-icon.ico?v=2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png?v=2" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg?v=2" />
+    <title>Xayxana Hotel LTD — ລະບົບບໍລິຫານຈັດການໂຮງແຮມ &amp; ບັນຊີ</title>
+    <meta
+      name="description"
+      content="ລະບົບບໍລິຫານຈັດການໂຮງແຮມ ແລະ ບັນຊີລາຍຮັບ-ລາຍຈ່າຍຄົບວົງຈອນ ສຳລັບ Xayxana Hotel LTD"
+    />
+    <meta property="og:title" content="Xayxana Hotel LTD — ລະບົບບໍລິຫານຈັດການໂຮງແຮມ & ບັນຊີ" />
+    <meta
+      property="og:description"
+      content="ລະບົບບໍລິຫານຈັດການໂຮງແຮມ ແລະ ບັນຊີລາຍຮັບ-ລາຍຈ່າຍຄົບວົງຈອນ ສຳລັບ Xayxana Hotel LTD"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Lao:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div id="root"></div>
+    <script>
+      if (window.location.pathname.startsWith('/__/')) {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            Promise.all(regs.map(function (r) { return r.unregister(); })).then(function () {
+              window.location.reload();
+            });
+          });
+        }
+      }
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execSync, spawnSync } from 'node:child_process';
+import { verifyCreatorInstallAuthorization } from './install-auth-guard.mjs';
 
 const rootDir = process.cwd();
 const isWin = process.platform === 'win32';
@@ -12,15 +13,15 @@ const configPath = path.join(rootDir, 'firebase-applet-config.json');
 const firebaseJsonPath = path.join(rootDir, 'firebase.json');
 const hotelTypesPath = path.join(rootDir, 'src', 'types', 'hotel.ts');
 const rulesPath = path.join(rootDir, 'firestore.rules');
-const profilesDir = path.join(os.homedir(), '.xayxana-hotel-ltd', 'profiles');
+const profilesDir = path.join(os.homedir(), '.model-app-hotel', 'profiles');
 
 const HOTEL_TARGETS = {
-  xayxana: {
-    key: 'xayxana',
-    projectId: 'xayxana-hotel-sonelay-ltd',
-    projectNumber: '758534803511',
-    displayName: 'Xayxana Hotel',
-    shortcutName: 'Xayxana Hotel',
+  model: {
+    key: 'model',
+    projectId: 'model-apps-all-hotel',
+    projectNumber: '124437418770',
+    displayName: 'Model App Hotel',
+    shortcutName: 'Model App Hotel',
     defaultDatabaseId: '(default)',
   },
   thavone: {
@@ -45,6 +46,7 @@ function parseCliArgs() {
   let explicitProjectId = '';
   let explicitName = '';
   let rulesOnly = false;
+  let setInstallLock = false;
   for (const arg of args) {
     if (arg.startsWith('--target=')) {
       targetKey = arg.slice('--target='.length).trim().toLowerCase();
@@ -54,9 +56,11 @@ function parseCliArgs() {
       explicitName = arg.slice('--name='.length).trim();
     } else if (arg === '--rules-only') {
       rulesOnly = true;
+    } else if (arg === '--set-install-lock') {
+      setInstallLock = true;
     }
   }
-  return { targetKey, explicitProjectId, explicitName, rulesOnly };
+  return { targetKey, explicitProjectId, explicitName, rulesOnly, setInstallLock };
 }
 
 function readJsonSafe(filePath, fallback = null) {
@@ -75,7 +79,7 @@ function getCurrentOwnerEmail() {
   } catch {
     // ignore
   }
-  return 'xayxanahotel@gmail.com';
+  return 'designingwebappsalls@gmail.com';
 }
 
 function applyOwnerEmail(ownerEmail) {
@@ -145,7 +149,7 @@ function loadProfile(projectId) {
   return readJsonSafe(path.join(profilesDir, `${projectId}.json`), null);
 }
 
-function ensureTargetConfigured(target) {
+function ensureTargetConfigured(target, installSessionToken = '') {
   const targetProjectId = target.projectId;
   const currentCfg = readJsonSafe(configPath, {});
   const currentProjectId = (currentCfg?.projectId || '').trim();
@@ -187,6 +191,8 @@ function ensureTargetConfigured(target) {
       ...process.env,
       SETUP_DEFAULT_PROJECT_ID: targetProjectId,
       SETUP_SKIP_BUILD: '1',
+      INSTALL_SKIP_LOCK_PROMPT: '1',
+      ...(installSessionToken ? { INSTALL_AUTH_SESSION_TOKEN: installSessionToken } : {}),
     },
   });
   if (res.status !== 0) {
@@ -203,10 +209,10 @@ function resolveTarget(cli) {
   const projectId =
     cli.explicitProjectId ||
     (typeof currentCfg?.projectId === 'string' && currentCfg.projectId.trim()) ||
-    'xayxana-hotel-sonelay-ltd';
+    'model-apps-all-hotel';
 
-  if (projectId === HOTEL_TARGETS.xayxana.projectId) {
-    return HOTEL_TARGETS.xayxana;
+  if (projectId === HOTEL_TARGETS.model.projectId) {
+    return HOTEL_TARGETS.model;
   }
   if (projectId === HOTEL_TARGETS.xokxay.projectId) {
     return HOTEL_TARGETS.xokxay;
@@ -217,8 +223,8 @@ function resolveTarget(cli) {
   return {
     key: 'custom',
     projectId,
-    displayName: cli.explicitName || 'Xayxana Hotel',
-    shortcutName: cli.explicitName || 'Xayxana Hotel',
+    displayName: cli.explicitName || 'Model App Hotel',
+    shortcutName: cli.explicitName || 'Model App Hotel',
     defaultDatabaseId: currentCfg?.firestoreDatabaseId || '(default)',
   };
 }
@@ -298,7 +304,7 @@ function createDesktopShortcut(appUrl, shortcutName) {
   }
 
   const iconSrc = path.join(rootDir, 'public', 'app-icon.ico');
-  const homeIconDir = path.join(os.homedir(), '.xayxana-hotel');
+  const homeIconDir = path.join(os.homedir(), '.model-app-hotel');
   const appProfileDir = path.join(homeIconDir, 'app-profile');
   fs.mkdirSync(homeIconDir, { recursive: true });
   fs.mkdirSync(appProfileDir, { recursive: true });
@@ -322,8 +328,8 @@ function createDesktopShortcut(appUrl, shortcutName) {
     );
     const startMenuLnkPath = path.join(startMenuDir, `${safeShortcutName}.lnk`);
 
-    // Remove stale older shortcuts (e.g. Xayxana Hotel LTD.lnk / .url) so Desktop & Start Menu stay clean
-    const staleNames = ['Xayxana Hotel LTD.lnk', 'Xayxana Hotel LTD.url', `${safeShortcutName}.url`];
+    // Remove stale older shortcuts so Desktop & Start Menu stay clean
+    const staleNames = [`${safeShortcutName}.url`];
     for (const stale of staleNames) {
       for (const dir of [desktopDir, startMenuDir]) {
         const candidate = path.join(dir, stale);
@@ -426,7 +432,7 @@ function openInBrowser(appUrl) {
   try {
     if (isWin) {
       const browserExe = findWindowsBrowserExe();
-      const appProfileDir = path.join(os.homedir(), '.xayxana-hotel', 'app-profile');
+      const appProfileDir = path.join(os.homedir(), '.model-app-hotel', 'app-profile');
       if (browserExe) {
         execSync(
           `start "" /MAX "${browserExe}" --app="${appUrl}" --start-maximized --user-data-dir="${appProfileDir}" --no-first-run --no-default-browser-check`,
@@ -456,7 +462,12 @@ async function main() {
   console.log(`  ຕິດຕັ້ງ & ອັບເດດອອນລາຍ — ${target.displayName}`);
   console.log('==============================================================');
 
-  const finalCfg = ensureTargetConfigured(target);
+  const authResult = await verifyCreatorInstallAuthorization(rootDir, {
+    projectId: target.projectId,
+    forceSetup: cli.setInstallLock,
+  });
+
+  const finalCfg = ensureTargetConfigured(target, authResult.sessionToken);
   const projectId = (finalCfg?.projectId || target.projectId).trim();
   const appUrl = `https://${projectId}.firebaseapp.com`;
   const altUrl = `https://${projectId}.web.app`;

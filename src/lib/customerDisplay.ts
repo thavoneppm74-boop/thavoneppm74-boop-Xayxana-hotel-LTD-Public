@@ -10,10 +10,10 @@ import {
 } from '../types/hotel';
 import { auth, db } from './firebase';
 
-export const CUSTOMER_DISPLAY_CHANNEL = 'xayxana_customer_display';
-export const CUSTOMER_DISPLAY_STORAGE_KEY = 'xayxana_customer_display_bill';
-export const VIDEO_DISPLAY_CHANNEL = 'xayxana_video_display';
-export const VIDEO_DISPLAY_STORAGE_KEY = 'xayxana_video_display_config';
+export const CUSTOMER_DISPLAY_CHANNEL = 'model_app_hotel_customer_display';
+export const CUSTOMER_DISPLAY_STORAGE_KEY = 'model_app_hotel_customer_display_bill';
+export const VIDEO_DISPLAY_CHANNEL = 'model_app_hotel_video_display';
+export const VIDEO_DISPLAY_STORAGE_KEY = 'model_app_hotel_video_display_config';
 
 export interface CustomerDisplayHotelInfo {
   hotelName: string;
@@ -154,7 +154,7 @@ export interface HotelVideoDisplayConfig {
 export const DEFAULT_VIDEO_DISPLAY_CONFIG: HotelVideoDisplayConfig = {
   mode: 'slideshow',
   videoUrl: '',
-  title: 'ຍິນດີຕ້ອນຮັບສູ່ Xayxana Hotel LTD',
+  title: 'ຍິນດີຕ້ອນຮັບສູ່ Model App Hotel',
   subtitle: 'ຫ້ອງພັກສະອາດ ສະດວກສະບາຍ ບໍລິການເປັນກັນເອງ ໃຈກາງເມືອງໄຊ',
   tickerText:
     'ຍິນດີຕ້ອນຮັບແຂກຜູ້ມີກຽດທຸກທ່ານ • ບໍລິການຫ້ອງພັກ 24 ຊົ່ວໂມງ • ຟຣີ Wi-Fi ຄວາມໄວສູງ • ສະແກນ QR Code ເພື່ອຈອງຫ້ອງພັກອອນລາຍໄດ້ທັນທີ',
@@ -171,7 +171,7 @@ export interface DisplaySyncResult {
 
 export function extractHotelDisplayInfo(settings?: HotelSettings | null): CustomerDisplayHotelInfo {
   return {
-    hotelName: settings?.hotelName || 'Xayxana Hotel LTD',
+    hotelName: settings?.hotelName || 'Model App Hotel',
     hotelAddress:
       settings?.address || 'ທາງຂຶ້ນຫ້ອງວ່າການ, ບ້ານດອນໄຊ, ເມືອງໄຊ, ແຂວງອຸດົມໄຊ',
     hotelPhone: settings?.phone || '020 22248543',

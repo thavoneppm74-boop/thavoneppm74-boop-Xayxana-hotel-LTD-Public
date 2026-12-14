@@ -25,6 +25,7 @@ import {
   Plus,
   QrCode,
   Settings,
+  ShieldAlert,
   Sparkles,
   UserCheck,
   UtensilsCrossed,
@@ -53,6 +54,19 @@ import { OperationsView } from './components/OperationsView';
 import { DraggableModal } from './components/DraggableModal';
 import { DragScrollContainer } from './components/DragScrollContainer';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import {
+  InstallActivationGateModal,
+  LicenseExpiredAlertModal,
+  LicenseWarningModal,
+} from './components/SystemAboutPanel';
+import {
+  dismissWarningMilestone,
+  evaluateSystemLicense,
+  getCurrentProjectId,
+  readCachedSystemLicense,
+  subscribeSystemLicense,
+  type SystemLicenseDoc,
+} from './lib/licenseService';
 import firebaseAppletConfig from '../firebase-applet-config.json';
 import firestoreRulesRaw from '../firestore.rules?raw';
 import heroLobbyImg from './assets/images/hotel_lobby_hero_1795515484333.jpg';
@@ -229,6 +243,20 @@ function HotelAppShell() {
   const onlineMeetingsBootstrappedRef = useRef(false);
   const lastAlertSoundAtRef = useRef<number>(0);
 
+  // System License, Trial Expiry & Anti-Piracy Install Lock State
+  const [licenseDoc, setLicenseDoc] = useState<SystemLicenseDoc | null>(() =>
+    readCachedSystemLicense()
+  );
+  const [licensePermissionBlocked, setLicensePermissionBlocked] = useState(false);
+  const [licenseWarningPreview, setLicenseWarningPreview] = useState(false);
+  const [licenseWarningAckTick, setLicenseWarningAckTick] = useState(0);
+  const [showExpiredAlertModal, setShowExpiredAlertModal] = useState(false);
+  const [settingsSubTabJump, setSettingsSubTabJump] = useState<{
+    tab?: 'hotel' | 'hr' | 'payroll' | 'permissions' | 'about';
+    nonce: number;
+  }>({ nonce: 0 });
+  const prevExpiredRef = useRef<boolean>(false);
+
   function triggerBookingAlertSound(kind: 'room' | 'meeting' | 'general') {
     const now = Date.now();
     if (now - lastAlertSoundAtRef.current < 1500) {
@@ -336,6 +364,18 @@ function HotelAppShell() {
           setSettingsLoaded(true);
         },
         (error) => handleListenerError(error, OperationType.GET, 'hotelSettings/main')
+      )
+    );
+
+    unsubs.push(
+      subscribeSystemLicense(
+        (docData) => {
+          setLicenseDoc(docData);
+          setLicensePermissionBlocked(false);
+        },
+        () => {
+          setLicensePermissionBlocked(true);
+        }
       )
     );
 
@@ -819,14 +859,37 @@ function HotelAppShell() {
     staffUids,
   ]);
 
+  const evaluatedLicense = useMemo(
+    () => evaluateSystemLicense(licenseDoc),
+    [licenseDoc, licenseWarningAckTick]
+  );
+
+  useEffect(() => {
+    if (evaluatedLicense.isExpired && !prevExpiredRef.current) {
+      setShowExpiredAlertModal(true);
+    } else if (!evaluatedLicense.isExpired && prevExpiredRef.current) {
+      setShowExpiredAlertModal(false);
+    }
+    prevExpiredRef.current = evaluatedLicense.isExpired;
+  }, [evaluatedLicense.isExpired]);
+
+  function openSettingsAboutUpgrade() {
+    setShowExpiredAlertModal(false);
+    setLicenseWarningPreview(false);
+    setMobileMenuOpen(false);
+    setActiveTab('settings');
+    setSettingsSubTabJump({ tab: 'about', nonce: Date.now() });
+  }
+
   const allowedTabs = useMemo<NavTab[]>(() => {
     if (isAdmin) return ALL_NAV_TABS;
     const normalized = normalizeNavPermissions(staffSelfMember?.permissions);
-    if (normalized.length > 0) {
-      return normalized;
+    const base = normalized.length > 0 ? normalized : DEFAULT_STAFF_TABS;
+    if (evaluatedLicense.isExpired && !base.includes('settings')) {
+      return [...base, 'settings'];
     }
-    return DEFAULT_STAFF_TABS;
-  }, [isAdmin, staffSelfMember]);
+    return base;
+  }, [isAdmin, staffSelfMember, evaluatedLicense.isExpired]);
 
   const visibleNavItems = useMemo(
     () => NAV_ITEMS.filter((item) => allowedTabs.includes(item.key)),
@@ -1111,7 +1174,7 @@ function HotelAppShell() {
     arrivingTodayBookings.length;
 
   const currency = settings?.currency ?? 'LAK';
-  const hotelName = settings?.hotelName ?? 'Xayxana Hotel LTD';
+  const hotelName = settings?.hotelName ?? 'Model App Hotel';
   const userName =
     selfAdminRecord?.displayName ||
     staffSelfMember?.displayName ||
@@ -1334,8 +1397,26 @@ function HotelAppShell() {
     </button>
   );
 
+  function handleExpiredCaptureGuard(e: React.SyntheticEvent) {
+    if (!evaluatedLicense.isExpired) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('[data-license-allow="true"]')) return;
+    if (
+      e.type === 'submit' ||
+      target?.closest('button, a, input, select, textarea, label, [role="button"]')
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      setShowExpiredAlertModal(true);
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div
+      className="min-h-screen bg-slate-50 flex"
+      onClickCapture={handleExpiredCaptureGuard}
+      onSubmitCapture={handleExpiredCaptureGuard}
+    >
       {/* Desktop Sidebar (256px) — Light Airy Gradient */}
       <aside
         className={`${
@@ -1346,6 +1427,7 @@ function HotelAppShell() {
           <div className="shrink-0">{renderBrandButton(true)}</div>
           <button
             type="button"
+            data-license-allow="true"
             onClick={() => setSidebarHidden(true)}
             className="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-lg text-slate-600 hover:text-teal-900 hover:bg-white/80 border border-transparent hover:border-teal-200 transition-colors cursor-pointer shrink-0"
             title="ຊ້ອນເມນູດ້ານຂ້າງ"
@@ -1366,17 +1448,24 @@ function HotelAppShell() {
                 : item.key === 'meetings'
                 ? pendingOnlineMeetingsCount
                 : 0;
+            const isSettingsTab = item.key === 'settings';
             return (
               <button
                 key={item.key}
                 type="button"
+                data-license-allow={isSettingsTab ? 'true' : undefined}
                 onClick={() => {
                   setActiveTab(item.key);
                   if (item.key !== 'floors') setFloorJumpId(undefined);
+                  if (isSettingsTab && evaluatedLicense.isExpired) {
+                    setSettingsSubTabJump({ tab: 'about', nonce: Date.now() });
+                  }
                 }}
                 className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-xs rounded-xl border transition-all whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-gradient-to-r from-teal-100/95 via-emerald-50 to-sky-100/85 border-teal-400/80 text-teal-950 font-semibold shadow-xs'
+                    : isSettingsTab && evaluatedLicense.isExpired
+                    ? 'border-rose-300 bg-rose-50 text-rose-800 font-bold hover:bg-rose-100'
                     : 'border-transparent text-slate-700 font-medium hover:bg-white/80 hover:text-teal-900'
                 }`}
               >
@@ -1387,19 +1476,27 @@ function HotelAppShell() {
                         ? item.key === 'online'
                           ? 'text-fuchsia-700'
                           : 'text-teal-700'
+                        : isSettingsTab && evaluatedLicense.isExpired
+                        ? 'text-rose-600'
                         : 'text-slate-500'
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
                 </span>
-                {badgeCount > 0 && (
-                  <span
-                    className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full text-white ${
-                      item.key === 'meetings' ? 'bg-indigo-600' : 'bg-fuchsia-600'
-                    }`}
-                  >
-                    {badgeCount}
+                {isSettingsTab && evaluatedLicense.isExpired ? (
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-600 text-white">
+                    ຕໍ່ອາຍຸ
                   </span>
+                ) : (
+                  badgeCount > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full text-white ${
+                        item.key === 'meetings' ? 'bg-indigo-600' : 'bg-fuchsia-600'
+                      }`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )
                 )}
               </button>
             );
@@ -1445,6 +1542,7 @@ function HotelAppShell() {
           </button>
           <button
             type="button"
+            data-license-allow="true"
             onClick={() => {
               setViewMode('public');
               void signOutUser();
@@ -1461,6 +1559,7 @@ function HotelAppShell() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[70] lg:hidden flex">
           <div
+            data-license-allow="true"
             className="fixed inset-0 bg-slate-950/65 backdrop-blur-[2px]"
             onClick={() => setMobileMenuOpen(false)}
           />
@@ -1469,6 +1568,7 @@ function HotelAppShell() {
               <div className="min-w-0 flex-1 pr-2">{renderBrandButton(true)}</div>
               <button
                 type="button"
+                data-license-allow="true"
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-1.5 rounded-lg bg-white text-slate-700 hover:text-slate-950 border border-slate-200"
                 aria-label="ປິດເມນູ"
@@ -1486,17 +1586,24 @@ function HotelAppShell() {
                     : item.key === 'meetings'
                     ? pendingOnlineMeetingsCount
                     : 0;
+                const isSettingsTab = item.key === 'settings';
                 return (
                   <button
                     key={item.key}
                     type="button"
+                    data-license-allow={isSettingsTab ? 'true' : undefined}
                     onClick={() => {
                       setActiveTab(item.key);
                       setMobileMenuOpen(false);
+                      if (isSettingsTab && evaluatedLicense.isExpired) {
+                        setSettingsSubTabJump({ tab: 'about', nonce: Date.now() });
+                      }
                     }}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-xs rounded-xl border ${
                       active
                         ? 'bg-teal-100 border-teal-400 text-teal-950 font-bold shadow-xs'
+                        : isSettingsTab && evaluatedLicense.isExpired
+                        ? 'bg-rose-50 border-rose-300 text-rose-800 font-bold'
                         : 'bg-white border-transparent text-slate-800 font-medium hover:bg-slate-100'
                     }`}
                   >
@@ -1504,14 +1611,20 @@ function HotelAppShell() {
                       <Icon className="w-4 h-4 shrink-0" />
                       <span>{item.label}</span>
                     </span>
-                    {badgeCount > 0 && (
-                      <span
-                        className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full text-white ${
-                          item.key === 'meetings' ? 'bg-indigo-600' : 'bg-fuchsia-600'
-                        }`}
-                      >
-                        {badgeCount}
+                    {isSettingsTab && evaluatedLicense.isExpired ? (
+                      <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-600 text-white">
+                        ຕໍ່ອາຍຸ
                       </span>
+                    ) : (
+                      badgeCount > 0 && (
+                        <span
+                          className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-full text-white ${
+                            item.key === 'meetings' ? 'bg-indigo-600' : 'bg-fuchsia-600'
+                          }`}
+                        >
+                          {badgeCount}
+                        </span>
+                      )
                     )}
                   </button>
                 );
@@ -1531,6 +1644,7 @@ function HotelAppShell() {
               </button>
               <button
                 type="button"
+                data-license-allow="true"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   setViewMode('public');
@@ -1557,6 +1671,7 @@ function HotelAppShell() {
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
+              data-license-allow="true"
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 shrink-0"
               aria-label="ເປີດເມນູ"
@@ -1569,6 +1684,7 @@ function HotelAppShell() {
                 <div className="shrink-0">{renderBrandButton(true)}</div>
                 <button
                   type="button"
+                  data-license-allow="true"
                   onClick={() => setSidebarHidden(false)}
                   className="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-lg border border-teal-300 bg-teal-50 text-teal-800 hover:bg-teal-100 transition-colors cursor-pointer shrink-0"
                   title="ສະແດງເມນູ"
@@ -2213,11 +2329,40 @@ function HotelAppShell() {
         )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+          {evaluatedLicense.isExpired && (
+            <div
+              data-license-allow="true"
+              className="mb-5 bg-gradient-to-r from-rose-600 to-red-700 text-white rounded-2xl p-4 shadow-md flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 text-xs">
+                <ShieldAlert className="w-6 h-6 shrink-0 text-amber-200" />
+                <div>
+                  <div className="font-extrabold text-sm">
+                    ERROR: ລະບົບໝົດອາຍຸການໃຊ້ງານແລ້ວ — ບໍ່ສາມາດໃຊ້ການໄດ້ ຈົ່ງຕໍ່ອາຍຸແອັບ
+                  </div>
+                  <div className="text-rose-100 mt-0.5">
+                    ໝົດອາຍຸວັນທີ {evaluatedLicense.expiryDate} · ກົດເຂົ້າ{' '}
+                    <strong>ຕັ້ງຄ່າ ➔ ກ່ຽວກັບລະບົບ ➔ ປັບປຸງລະບົບ</strong> ເພື່ອຕໍ່ອາຍຸ
+                    {evaluatedLicense.contactInfo ? ` (${evaluatedLicense.contactInfo})` : ''}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-license-allow="true"
+                onClick={openSettingsAboutUpgrade}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-rose-800 hover:bg-rose-50 text-xs font-extrabold shadow-xs cursor-pointer shrink-0"
+              >
+                <KeyRound className="w-4 h-4" />
+                <span>ໄປໜ້າປັບປຸງລະບົບ</span>
+              </button>
+            </div>
+          )}
           {firestoreRulesBlocked && isBootstrappedEmail && (
             <div className="mb-5 bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-amber-950 space-y-0.5">
                 <div className="font-semibold">
-                  ຖານຂໍ້ມູນ Firebase ໃໝ່ (<span className="font-mono">{firebaseAppletConfig.projectId || 'xayxana-hotel-sonelay-ltd'}</span>) ຍັງບໍ່ທັນໄດ້ Deploy <code className="font-mono">firestore.rules</code>
+                  ຖານຂໍ້ມູນ Firebase ໃໝ່ (<span className="font-mono">{firebaseAppletConfig.projectId || 'model-apps-all-hotel'}</span>) ຍັງບໍ່ທັນໄດ້ Deploy <code className="font-mono">firestore.rules</code>
                 </div>
                 <div className="text-amber-800">
                   ກົດປຸ່ມ "Deploy ອັດຕະໂນມັດ (1 ຄລິກ)" ດ້ານຂວາ ເພື່ອອັບເດດກົດຂຶ້ນ Firebase ທັນທີ ໂດຍບໍ່ຕ້ອງຍ້າຍຟາຍ.
@@ -2235,7 +2380,7 @@ function HotelAppShell() {
                     setBannerDeployNotice(null);
                     try {
                       await deployFirestoreRulesFromBrowser(
-                        firebaseAppletConfig.projectId || 'xayxana-hotel-sonelay-ltd',
+                        firebaseAppletConfig.projectId || 'model-apps-all-hotel',
                         firestoreRulesRaw,
                         firebaseAppletConfig.firestoreDatabaseId || '(default)'
                       );
@@ -2439,6 +2584,12 @@ function HotelAppShell() {
                   uid={user.uid}
                   userName={userName}
                   staffUids={staffUids}
+                  licenseDoc={licenseDoc}
+                  evaluatedLicense={evaluatedLicense}
+                  licensePermissionBlocked={licensePermissionBlocked}
+                  initialSubTab={settingsSubTabJump.tab}
+                  initialSubTabNonce={settingsSubTabJump.nonce}
+                  onPreviewLicenseWarning={() => setLicenseWarningPreview(true)}
                 />
               )}
             </>
@@ -2594,6 +2745,47 @@ function HotelAppShell() {
         activeBuildingId={activeBuildingId}
         onGoToBookings={() => {
           if (allowedTabs.includes('bookings')) setActiveTab('bookings');
+        }}
+      />
+      <LicenseWarningModal
+        open={
+          !evaluatedLicense.isExpired &&
+          !evaluatedLicense.needsInstallActivation &&
+          (evaluatedLicense.shouldShowWarningPopup || licenseWarningPreview)
+        }
+        evaluated={evaluatedLicense}
+        onAcknowledge={() => {
+          if (evaluatedLicense.activeWarningDay !== null) {
+            dismissWarningMilestone(
+              getCurrentProjectId(),
+              evaluatedLicense.startDate,
+              evaluatedLicense.durationDays,
+              evaluatedLicense.activeWarningDay
+            );
+            setLicenseWarningAckTick((t) => t + 1);
+          }
+          setLicenseWarningPreview(false);
+        }}
+        onGoToUpgrade={openSettingsAboutUpgrade}
+      />
+      <LicenseExpiredAlertModal
+        open={
+          evaluatedLicense.isExpired &&
+          !evaluatedLicense.needsInstallActivation &&
+          showExpiredAlertModal
+        }
+        evaluated={evaluatedLicense}
+        onClose={() => setShowExpiredAlertModal(false)}
+        onGoToSettingsAbout={openSettingsAboutUpgrade}
+      />
+      <InstallActivationGateModal
+        open={evaluatedLicense.needsInstallActivation}
+        licenseDoc={licenseDoc}
+        isAdmin={isAdmin}
+        uid={user.uid}
+        onSignOut={() => {
+          setViewMode('public');
+          void signOutUser();
         }}
       />
       <OfflineIndicator />

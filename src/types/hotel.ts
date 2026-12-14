@@ -777,10 +777,10 @@ export interface OnlineBookingReply {
 
 export const DEFAULT_PUBLIC_HOTEL_INFO: Omit<PublicHotelInfo, 'id' | 'updatedAt'> = {
   isPublic: true,
-  hotelName: 'Xayxana Hotel LTD',
+  hotelName: 'Model App Hotel',
   address: 'ທາງຂຶ້ນຫ້ອງວ່າການ, ບ້ານດອນໄຊ, ເມືອງໄຊ, ແຂວງອຸດົມໄຊ',
   phone: '020 22248543',
-  email: 'xayxanahotel@gmail.com',
+  email: 'designingwebappsalls@gmail.com',
   currency: 'LAK',
   checkInTime: '08:00',
   checkOutTime: '12:00',
@@ -977,7 +977,7 @@ export interface PayrollRecord {
   updatedAt?: Timestamp;
 }
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'xayxanahotel@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAIL = 'designingwebappsalls@gmail.com';
 
 export const ROOM_TYPE_LABELS: Record<string, string> = {
   single: 'ຫ້ອງຕຽງດຽວ (Single Bed)',

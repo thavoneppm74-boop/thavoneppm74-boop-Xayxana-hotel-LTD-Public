@@ -69,7 +69,7 @@ const DEFAULT_MINIMART_CATALOG: CatalogProduct[] = [
   { id: 'toothbrush', name: 'ຊຸດແປງສີຟັນ / ຂອງໃຊ້ສ່ວນຕົວ', price: 15000, category: 'ຂອງໃຊ້' },
 ];
 
-const CATALOG_STORAGE_KEY = 'xayxana_minibar_catalog_v1';
+const CATALOG_STORAGE_KEY = 'model_app_hotel_minibar_catalog_v1';
 
 function loadCatalog(): CatalogProduct[] {
   try {
@@ -146,7 +146,7 @@ export function CustomerBillingHubModal({
 
   // Screen 2 & Screen 3 wireless/video config state
   const projectId = (
-    (firebaseConfig as { projectId?: string }).projectId || 'xayxana-hotel-sonelay-ltd'
+    (firebaseConfig as { projectId?: string }).projectId || 'model-apps-all-hotel'
   ).trim();
   const firebaseAppBase = `https://${projectId}.firebaseapp.com`;
   const webAppBase = `https://${projectId}.web.app`;
@@ -602,7 +602,7 @@ export function CustomerBillingHubModal({
 
   if (!open) return null;
 
-  const hotelName = hotelSettings?.hotelName || 'Xayxana Hotel LTD';
+  const hotelName = hotelSettings?.hotelName || 'Model App Hotel';
   const hotelPhone = hotelSettings?.phone || '020 22248543';
 
   return (

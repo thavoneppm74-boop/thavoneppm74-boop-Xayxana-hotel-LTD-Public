@@ -256,7 +256,7 @@ export function AnalyticsView({ transactions, floors, currency }: AnalyticsViewP
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `xayxana-hotel-ltd-summary-${periodMode}-${periodMode === 'daily' ? selectedMonth : selectedYear}.csv`;
+    a.download = `model-app-hotel-summary-${periodMode}-${periodMode === 'daily' ? selectedMonth : selectedYear}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

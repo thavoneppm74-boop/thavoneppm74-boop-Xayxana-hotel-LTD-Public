@@ -140,7 +140,7 @@ function getOnlineRoomStyle(status: RoomStatus, hasPending: boolean, isSelected:
 
 export function OnlineBookingView({
   user,
-  hotelName = 'Xayxana Hotel LTD',
+  hotelName = 'Model App Hotel',
   currency = 'LAK',
   isStaffMode = false,
   roomTypes = [],

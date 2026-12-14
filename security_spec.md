@@ -1,8 +1,8 @@
-# Security Specification — Thavone Grand Hotel
+# Security Specification — Model App Hotel
 
 ## 1. Data Invariants
 1. **Default-Deny Baseline**: Every unmapped collection or document path is denied by `match /{document=**} { allow read, write: if false; }`.
-2. **Verified Identity & Bootstrapped Admin**: All writes and operational reads require `request.auth != null && request.auth.token.email_verified == true`. Only the bootstrapped owner (`xayxanahotel@gmail.com` with `email_verified == true`), documents in `/admins/{uid}`, or active `/staff/{uid}` can access hotel operational collections.
+2. **Verified Identity & Bootstrapped Admin**: All writes and operational reads require `request.auth != null && request.auth.token.email_verified == true`. Only the bootstrapped owner (`designingwebappsalls@gmail.com` with `email_verified == true`), documents in `/admins/{uid}`, or active `/staff/{uid}` can access hotel operational collections.
 3. **Referential Integrity**: A `Room` cannot be created without an existing or atomically created `Floor` (`existsAfter(/databases/$(database)/documents/floors/$(incoming().floorId))`). A `Booking` cannot be created without an existing `Room` (`existsAfter(/databases/$(database)/documents/rooms/$(incoming().roomId))`).
 4. **PII Isolation**: `users/{userId}` contains email/profile metadata and is strictly readable only by the profile owner (`request.auth.uid == userId`) or `isAdmin()`. `bookings` contain guest phone/ID numbers and are readable only by verified hotel operators (`isAdmin()` or `isStaff()`), never arbitrary signed-in users.
 5. **Privilege Escalation Prevention**: Users creating their own `/users/{userId}` profile cannot set `role` to `'admin'` or `'staff'` (non-admins are strictly locked to `role == 'pending'`). Only `isAdmin()` can write to `/admins/{id}` or `/staff/{id}`.
@@ -12,7 +12,7 @@
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
 1. **Unauthenticated Read/Write**: Unauthenticated request attempting to read `/transactions` or create `/floors/floor_1`. -> `PERMISSION_DENIED`.
-2. **Unverified Email Spoofing**: Token with `email: "xayxanahotel@gmail.com"` and `email_verified: false` attempting admin write on `/rooms/room_101`. -> `PERMISSION_DENIED`.
+2. **Unverified Email Spoofing**: Token with `email: "designingwebappsalls@gmail.com"` and `email_verified: false` attempting admin write on `/rooms/room_101`. -> `PERMISSION_DENIED`.
 3. **Self-Assigned Admin Role**: Authenticated non-admin creating `/users/{uid}` with `{ role: "admin" }`. -> `PERMISSION_DENIED`.
 4. **Staff Registry Tampering**: Non-admin attempting to add themselves to `/staff/{uid}` or `/admins/{uid}`. -> `PERMISSION_DENIED`.
 5. **Shadow Field Injection**: Valid admin creating `/transactions/tx_1` with an extra shadow field `{ isAudited: true }`. -> `PERMISSION_DENIED`.

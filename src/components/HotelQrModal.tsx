@@ -26,11 +26,11 @@ type LinkTargetMode = 'firebaseapp' | 'webapp' | 'current';
 export function HotelQrModal({
   open,
   onClose,
-  hotelName = 'Xayxana Hotel LTD',
+  hotelName = 'Model App Hotel',
   allowOwnerShare = false,
   initialQrMode = 'booking',
 }: HotelQrModalProps) {
-  const projectId = (firebaseAppletConfig.projectId || 'xayxana-hotel-sonelay-ltd').trim();
+  const projectId = (firebaseAppletConfig.projectId || 'model-apps-all-hotel').trim();
   const firebaseAppBase = `https://${projectId}.firebaseapp.com`;
   const webAppBase = `https://${projectId}.web.app`;
   const currentOrigin =
@@ -323,7 +323,7 @@ export function HotelQrModal({
           {qrDataUrl ? (
             <a
               href={qrDataUrl}
-              download="Xayxana-Hotel-LTD-QR.png"
+              download="Model-App-Hotel-QR.png"
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-teal-700 to-emerald-700 text-white text-xs font-semibold hover:from-teal-800 hover:to-emerald-800"
             >
               <Download className="w-3.5 h-3.5" />

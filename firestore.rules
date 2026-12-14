@@ -37,7 +37,7 @@ service cloud.firestore {
       return isVerifiedUser()
         && ('email' in request.auth.token)
         && request.auth.token.email is string
-        && request.auth.token.email.lower() == 'xayxanahotel@gmail.com';
+        && request.auth.token.email.lower() == 'designingwebappsalls@gmail.com';
     }
 
     function isAdmin() {
@@ -93,6 +93,47 @@ service cloud.firestore {
 
     function isValidPermissionsList(arr) {
       return arr is list && arr.size() <= 20 && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 40));
+    }
+
+    function isValidWarningDaysList(arr) {
+      return arr is list && arr.size() <= 30 && (arr.size() == 0 || arr[0] is int);
+    }
+
+    function isValidSystemLicense(data) {
+      return data.keys().hasAll([
+          'activated', 'mode', 'startDate', 'durationDays',
+          'warningMode', 'warningIntervalDays', 'warningMaxCount', 'warningSpecificDays',
+          'creatorPassHash', 'creatorPassSalt', 'installCodeHash', 'installCodeSalt',
+          'installLockEnabled', 'boundProjectId', 'contactInfo', 'lastRenewedNote',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'activated', 'mode', 'startDate', 'durationDays',
+          'warningMode', 'warningIntervalDays', 'warningMaxCount', 'warningSpecificDays',
+          'creatorPassHash', 'creatorPassSalt', 'installCodeHash', 'installCodeSalt',
+          'installLockEnabled', 'boundProjectId', 'contactInfo', 'lastRenewedNote',
+          'updatedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.activated is bool
+        && data.mode in ['trial', 'permanent']
+        && isValidDateStr(data.startDate)
+        && data.durationDays is int && data.durationDays >= 1 && data.durationDays <= 36500
+        && data.warningMode in ['interval', 'specific_days']
+        && data.warningIntervalDays is int && data.warningIntervalDays >= 1 && data.warningIntervalDays <= 365
+        && data.warningMaxCount is int && data.warningMaxCount >= 0 && data.warningMaxCount <= 50
+        && isValidWarningDaysList(data.warningSpecificDays)
+        && data.creatorPassHash is string && data.creatorPassHash.size() <= 128
+        && data.creatorPassSalt is string && data.creatorPassSalt.size() <= 64
+        && data.installCodeHash is string && data.installCodeHash.size() <= 128
+        && data.installCodeSalt is string && data.installCodeSalt.size() <= 64
+        && data.installLockEnabled is bool
+        && data.boundProjectId is string && data.boundProjectId.size() <= 128
+        && data.contactInfo is string && data.contactInfo.size() <= 300
+        && data.lastRenewedNote is string && data.lastRenewedNote.size() <= 200
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     // 3. Identity & Public Submission Validators
@@ -829,6 +870,31 @@ service cloud.firestore {
         && isHotelOperator()
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(payrollId) && isAdmin();
+    }
+
+    match /systemLicense/{licenseId} {
+      allow get: if isValidId(licenseId) && isHotelOperator();
+      allow list: if false;
+      allow create: if isValidId(licenseId)
+        && licenseId == 'main'
+        && isValidSystemLicense(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(licenseId)
+        && licenseId == 'main'
+        && isValidSystemLicense(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activated', 'mode', 'startDate', 'durationDays',
+          'warningMode', 'warningIntervalDays', 'warningMaxCount', 'warningSpecificDays',
+          'creatorPassHash', 'creatorPassSalt', 'installCodeHash', 'installCodeSalt',
+          'installLockEnabled', 'boundProjectId', 'contactInfo', 'lastRenewedNote',
+          'updatedByUid', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
     }
   }
 }

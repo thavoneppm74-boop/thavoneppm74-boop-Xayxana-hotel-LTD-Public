@@ -11,6 +11,7 @@ interface DraggableModalProps {
   headerClassName?: string;
   children: ReactNode;
   zIndexClass?: string;
+  allowWhenLicenseExpired?: boolean;
 }
 
 export function DraggableModal({
@@ -23,6 +24,7 @@ export function DraggableModal({
   headerClassName = 'bg-gradient-to-r from-slate-50 via-teal-50/50 to-sky-50/50',
   children,
   zIndexClass = 'z-50',
+  allowWhenLicenseExpired = false,
 }: DraggableModalProps) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
@@ -104,6 +106,7 @@ export function DraggableModal({
       className={`fixed inset-0 ${zIndexClass} bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-hidden`}
       role="dialog"
       aria-modal="true"
+      data-license-allow={allowWhenLicenseExpired ? 'true' : undefined}
     >
       <div
         style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}

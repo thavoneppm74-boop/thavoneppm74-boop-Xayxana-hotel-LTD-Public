@@ -15,9 +15,9 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'app-icon.ico'],
         manifest: {
           id: '/',
-          name: 'Xayxana Hotel',
-          short_name: 'Xayxana Hotel',
-          description: 'ລະບົບບໍລິຫານຈັດການໂຮງແຮມ ແລະ ບັນຊີລາຍຮັບ-ລາຍຈ່າຍຄົບວົງຈອນ ສຳລັບ Xayxana Hotel',
+          name: 'Model App Hotel',
+          short_name: 'Model App Hotel',
+          description: 'ລະບົບບໍລິຫານຈັດການໂຮງແຮມ ແລະ ບັນຊີລາຍຮັບ-ລາຍຈ່າຍຄົບວົງຈອນ ສຳລັບ Model App Hotel',
           theme_color: '#0B5D56',
           background_color: '#FAF9F7',
           display: 'standalone',

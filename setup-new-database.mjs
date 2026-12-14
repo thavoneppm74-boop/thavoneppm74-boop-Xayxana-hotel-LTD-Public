@@ -5,6 +5,7 @@ import path from 'node:path';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { execSync } from 'node:child_process';
+import { verifyCreatorInstallAuthorization } from './install-auth-guard.mjs';
 
 const rootDir = process.cwd();
 const configPath = path.join(rootDir, 'firebase-applet-config.json');
@@ -22,7 +23,7 @@ function readCurrentConfig() {
 
 function saveHotelProfile(projectId, nextConfig, firestoreSection, ownerEmail) {
   try {
-    const profilesDir = path.join(os.homedir(), '.xayxana-hotel-ltd', 'profiles');
+    const profilesDir = path.join(os.homedir(), '.model-app-hotel', 'profiles');
     fs.mkdirSync(profilesDir, { recursive: true });
     const profilePath = path.join(profilesDir, `${projectId}.json`);
     fs.writeFileSync(
@@ -47,16 +48,23 @@ function saveHotelProfile(projectId, nextConfig, firestoreSection, ownerEmail) {
 }
 
 async function main() {
-  const rl = readline.createInterface({ input, output });
   const forcedProjectId = (process.env.SETUP_DEFAULT_PROJECT_ID || '').trim();
   const skipBuildPrompt = process.env.SETUP_SKIP_BUILD === '1';
+  const forceSetLock = process.argv.includes('--set-install-lock');
+
+  await verifyCreatorInstallAuthorization(rootDir, {
+    projectId: forcedProjectId || readCurrentConfig().projectId || '',
+    forceSetup: forceSetLock,
+  });
+
+  const rl = readline.createInterface({ input, output });
 
   try {
     const current = readCurrentConfig();
     const sameProjectAsCurrent =
       !forcedProjectId || (current.projectId || '').trim() === forcedProjectId;
     console.log('\n==============================================================');
-    console.log('  ຕົວຕິດຕັ້ງ & ເຊື່ອມຕໍ່ຖານຂໍ້ມູນໃໝ່ — Xayxana Hotel LTD');
+    console.log('  ຕົວຕິດຕັ້ງ & ເຊື່ອມຕໍ່ຖານຂໍ້ມູນໃໝ່ — Model App Hotel');
     console.log('==============================================================');
     console.log('ໃຫ້ກະກຽມຂໍ້ມູນຈາກ Firebase Console -> Project Settings -> Your apps (Web):\n');
 
@@ -71,8 +79,8 @@ async function main() {
     };
 
     const projectId = await ask(
-      '1. Project ID (ເຊັ່ນ: my-hotel-2026)',
-      forcedProjectId || current.projectId || ''
+      '1. Project ID (ເຊັ່ນ: model-apps-all-hotel)',
+      forcedProjectId || current.projectId || 'model-apps-all-hotel'
     );
     const apiKey = await ask(
       '2. Web API Key (apiKey)',
@@ -84,7 +92,7 @@ async function main() {
     );
     const messagingSenderId = await ask(
       '4. Messaging Sender ID (messagingSenderId)',
-      sameProjectAsCurrent ? current.messagingSenderId || '' : ''
+      sameProjectAsCurrent ? current.messagingSenderId || '124437418770' : '124437418770'
     );
     const authDomain = await ask(
       '5. Auth Domain (authDomain)',
@@ -100,7 +108,7 @@ async function main() {
     );
     const ownerEmail = await ask(
       '8. ອີເມວເຈົ້າຂອງຫຼັກ / Owner Gmail',
-      'xayxanahotel@gmail.com'
+      'designingwebappsalls@gmail.com'
     );
 
     console.log('\n--------------------------------------------------------------');
@@ -169,7 +177,7 @@ async function main() {
       console.log('✔ ອັບເດດອີເມວ Owner ໃນ firestore.rules ສຳເລັດ');
     }
 
-    saveHotelProfile(projectId, nextConfig, savedFirestoreSection, cleanEmail || 'xayxanahotel@gmail.com');
+    saveHotelProfile(projectId, nextConfig, savedFirestoreSection, cleanEmail || 'designingwebappsalls@gmail.com');
 
     if (!skipBuildPrompt) {
       const runBuild = (await rl.question('\nຕ້ອງການ Build ແອບ (npm run build) ດຽວນີ້ເລີຍບໍ? (y/n) [y]: '))

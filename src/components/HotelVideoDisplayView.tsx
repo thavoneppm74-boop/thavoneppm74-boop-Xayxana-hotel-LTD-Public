@@ -127,7 +127,7 @@ export function HotelVideoDisplayView() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const projectId = (
-      (firebaseConfig as { projectId?: string }).projectId || 'xayxana-hotel-sonelay-ltd'
+      (firebaseConfig as { projectId?: string }).projectId || 'model-apps-all-hotel'
     ).trim();
     const firebaseAppBase = `https://${projectId}.firebaseapp.com`;
     const webAppBase = `https://${projectId}.web.app`;
@@ -172,7 +172,7 @@ export function HotelVideoDisplayView() {
     [config.mode, config.videoUrl, localMuted]
   );
 
-  const hotelName = liveHotelInfo?.hotelName || 'Xayxana Hotel LTD';
+  const hotelName = liveHotelInfo?.hotelName || 'Model App Hotel';
   const hotelAddress =
     liveHotelInfo?.address || 'ທາງຂຶ້ນຫ້ອງວ່າການ, ບ້ານດອນໄຊ, ເມືອງໄຊ, ແຂວງອຸດົມໄຊ';
   const hotelPhone = liveHotelInfo?.phone || '020 22248543';

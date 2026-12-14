@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Building2, Clock, Globe, LogIn, LogOut, ShieldCheck } from 'lucide-react';
 import type { User } from 'firebase/auth';
+import { isFirebaseConfigIncomplete } from '../lib/firebase';
 import { OnlineBookingView } from './OnlineBookingView';
 
 interface LoginViewProps {
@@ -34,7 +35,7 @@ export function LoginView({
               <Building2 className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-slate-900 truncate">Xayxana Hotel LTD</div>
+              <div className="text-sm font-semibold text-slate-900 truncate">Model App Hotel</div>
               <div className="text-[11px] text-slate-500 truncate">{pendingUser.email}</div>
             </div>
           </div>
@@ -75,7 +76,7 @@ export function LoginView({
         {!heroError ? (
           <img
             src={LOBBY_IMAGE}
-            alt="Xayxana Hotel LTD Lobby"
+            alt="Model App Hotel Lobby"
             referrerPolicy="no-referrer"
             onError={() => setHeroError(true)}
             className="absolute inset-0 w-full h-full object-cover"
@@ -93,7 +94,7 @@ export function LoginView({
             <Building2 className="w-5 h-5 text-amber-300" />
           </div>
           <span className="text-lg font-semibold tracking-tight whitespace-nowrap">
-            Xayxana Hotel LTD
+            Model App Hotel
           </span>
         </div>
 
@@ -132,7 +133,7 @@ export function LoginView({
             <div className="mb-8 rounded-xl overflow-hidden border border-slate-200 aspect-[16/9] bg-slate-100">
               <img
                 src={SUITE_IMAGE}
-                alt="Xayxana Hotel LTD Executive Suite"
+                alt="Model App Hotel Executive Suite"
                 referrerPolicy="no-referrer"
                 onError={() => setSuiteError(true)}
                 className="w-full h-full object-cover"
@@ -186,8 +187,19 @@ export function LoginView({
                 ເຂົ້າສູ່ລະບົບຜູ້ບໍລິຫານ &amp; ຈອງຫ້ອງອອນລາຍ
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                ກະລຸນາເຂົ້າສູ່ລະບົບດ້ວຍບັນຊີ Gmail ເພື່ອບໍລິຫານຈັດການໂຮງແຮມ ຫຼື ຈອງຫ້ອງພັກອອນລາຍຂອງ Xayxana Hotel LTD.
+                ກະລຸນາເຂົ້າສູ່ລະບົບດ້ວຍບັນຊີ Gmail ເພື່ອບໍລິຫານຈັດການໂຮງແຮມ ຫຼື ຈອງຫ້ອງພັກອອນລາຍຂອງ Model App Hotel.
               </p>
+
+              {isFirebaseConfigIncomplete && (
+                <div className="mb-5 p-3.5 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-950 leading-relaxed space-y-1">
+                  <div className="font-bold">
+                    ຍ້າຍໄປໂຄງການ model-apps-all-hotel (designingwebappsalls@gmail.com) ແລ້ວ — ລໍຖ້າຄ່າ apiKey &amp; appId
+                  </div>
+                  <div>
+                    ກະລຸນາໃສ່ <code className="font-mono">apiKey</code> ແລະ <code className="font-mono">appId</code> ຈາກ Firebase Console (Project Settings ➔ Your apps Web) ຫຼື ດັບເບີ້ນຄລິກ <code className="font-mono">Install-Model-App-Hotel.bat</code> ເພື່ອເຊື່ອມຕໍ່ຖານຂໍ້ມູນສົມບູນ.
+                  </div>
+                </div>
+              )}
 
               {authError && (
                 <div className="mb-5 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 leading-relaxed">
@@ -197,7 +209,7 @@ export function LoginView({
 
               <button
                 type="button"
-                disabled={signingIn}
+                disabled={signingIn || isFirebaseConfigIncomplete}
                 onClick={() => void onSignIn()}
                 className="w-full inline-flex items-center justify-center gap-3 px-5 py-3 bg-teal-700 text-white text-sm font-medium rounded-lg hover:bg-teal-800 disabled:opacity-60 transition-colors cursor-pointer"
               >

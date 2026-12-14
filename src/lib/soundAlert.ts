@@ -1,4 +1,4 @@
-const SOUND_PREF_KEY = 'xayxana_booking_sound_enabled';
+const SOUND_PREF_KEY = 'model_app_hotel_booking_sound_enabled';
 
 let sharedAudioCtx: AudioContext | null = null;
 let unlockListenersInstalled = false;

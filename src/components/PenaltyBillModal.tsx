@@ -51,7 +51,7 @@ export function PenaltyBillModal({
 
   if (!penaltyBill) return null;
 
-  const hotelName = hotelSettings?.hotelName || 'Xayxana Hotel LTD';
+  const hotelName = hotelSettings?.hotelName || 'Model App Hotel';
   const hotelAddress =
     hotelSettings?.address || 'ທາງຂຶ້ນຫ້ອງວ່າການ, ບ້ານດອນໄຊ, ເມືອງໄຊ, ແຂວງອຸດົມໄຊ';
   const hotelPhone = hotelSettings?.phone || '020 22248543';

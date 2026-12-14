@@ -29,6 +29,6 @@ jobs:
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
-          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_THE_GRAND_THAVONE_HOTELS }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_MODEL_APPS_ALL_HOTEL }}'
           channelId: live
-          projectId: xayxana-hotel-sonelay-ltd
+          projectId: model-apps-all-hotel

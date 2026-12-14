@@ -16,6 +16,7 @@ import {
   FileCode2,
   Globe,
   Image as ImageIcon,
+  Info,
   KeyRound,
   Lock,
   Plus,
@@ -38,7 +39,7 @@ import {
 } from 'lucide-react';
 import firebaseAppletConfig from '../../firebase-applet-config.json';
 import firestoreRulesRaw from '../../firestore.rules?raw';
-import installXayxanaBatRaw from '../../Install-Xayxana-Hotel.bat?raw';
+import installModelAppBatRaw from '../../Install-Model-App-Hotel.bat?raw';
 import lobbyHeroImg from '../assets/images/hotel_lobby_hero_1795515484333.jpg';
 import suitePreviewImg from '../assets/images/hotel_suite_preview_1795515485368.jpg';
 import {
@@ -100,6 +101,12 @@ import { DraggableModal } from './DraggableModal';
 import { DragScrollContainer } from './DragScrollContainer';
 import { FormattedNumberInput } from './FormattedNumberInput';
 import { HotelQrModal } from './HotelQrModal';
+import { SystemAboutPanel } from './SystemAboutPanel';
+import {
+  evaluateSystemLicense,
+  type EvaluatedLicenseState,
+  type SystemLicenseDoc,
+} from '../lib/licenseService';
 
 function PersonAvatar({
   name,
@@ -181,7 +188,7 @@ async function resizeImageToDataUrl(
   });
 }
 
-type SettingsSubTab = 'hotel' | 'hr' | 'payroll' | 'permissions';
+type SettingsSubTab = 'hotel' | 'hr' | 'payroll' | 'permissions' | 'about';
 
 interface SettingsViewProps {
   settings: HotelSettings | null;
@@ -200,6 +207,12 @@ interface SettingsViewProps {
   uid: string;
   userName?: string;
   staffUids: string[];
+  licenseDoc?: SystemLicenseDoc | null;
+  evaluatedLicense?: EvaluatedLicenseState;
+  licensePermissionBlocked?: boolean;
+  initialSubTab?: SettingsSubTab;
+  initialSubTabNonce?: number;
+  onPreviewLicenseWarning?: () => void;
 }
 
 export function SettingsView({
@@ -219,8 +232,26 @@ export function SettingsView({
   uid,
   userName = 'Admin',
   staffUids,
+  licenseDoc = null,
+  evaluatedLicense,
+  licensePermissionBlocked = false,
+  initialSubTab,
+  initialSubTabNonce = 0,
+  onPreviewLicenseWarning,
 }: SettingsViewProps) {
-  const [subTab, setSubTab] = useState<SettingsSubTab>('hotel');
+  const resolvedEvaluatedLicense = useMemo(
+    () => evaluatedLicense ?? evaluateSystemLicense(licenseDoc),
+    [evaluatedLicense, licenseDoc]
+  );
+  const [subTab, setSubTab] = useState<SettingsSubTab>(() =>
+    initialSubTab ?? (resolvedEvaluatedLicense.isExpired ? 'about' : 'hotel')
+  );
+
+  useEffect(() => {
+    if (initialSubTab) {
+      setSubTab(initialSubTab);
+    }
+  }, [initialSubTab, initialSubTabNonce]);
 
   // Hotel Info & Meal Prices State
   const [hotelName, setHotelName] = useState(settings?.hotelName ?? 'ໂຮງແຮມ ຖາວອນ ແກລນ');
@@ -326,8 +357,8 @@ export function SettingsView({
   const [ownerLinkCopied, setOwnerLinkCopied] = useState(false);
 
   // Collapsible + Optional Password Protection for Firebase & Deploy Panel
-  const FB_LOCK_ENABLED_KEY = 'xayxana_fb_tools_lock_enabled';
-  const FB_LOCK_PIN_KEY = 'xayxana_fb_tools_lock_pin';
+  const FB_LOCK_ENABLED_KEY = 'model_app_hotel_fb_tools_lock_enabled';
+  const FB_LOCK_PIN_KEY = 'model_app_hotel_fb_tools_lock_pin';
   const [fbPanelOpen, setFbPanelOpen] = useState(false);
   const [fbLockEnabled, setFbLockEnabled] = useState<boolean>(() => {
     try {
@@ -416,7 +447,7 @@ export function SettingsView({
     );
   }
 
-  const firebaseProjectId = firebaseAppletConfig.projectId || 'xayxana-hotel-sonelay-ltd';
+  const firebaseProjectId = firebaseAppletConfig.projectId || 'model-apps-all-hotel';
   const firebaseDatabaseId = firebaseAppletConfig.firestoreDatabaseId || '(default)';
   const rulesDeployCliCommand = `npx firebase-tools deploy --only firestore:rules --project ${firebaseProjectId}`;
 
@@ -461,7 +492,7 @@ export function SettingsView({
     const batLines = [
       '@echo off',
       'chcp 65001 >nul',
-      `title Deploy Firestore Rules - Xayxana Hotel (${firebaseProjectId})`,
+      `title Deploy Firestore Rules - Model App Hotel (${firebaseProjectId})`,
       `set "PROJECT_ID=${firebaseProjectId}"`,
       'set "SCRIPT_FILE=%~f0"',
       'if exist "%ProgramFiles%\\nodejs\\node.exe" set "PATH=%ProgramFiles%\\nodejs;%APPDATA%\\npm;%PATH%"',
@@ -473,7 +504,7 @@ export function SettingsView({
       '  pause',
       '  exit /b 1',
       ')',
-      'set "WORK_DIR=%TEMP%\\xayxana_rules_deploy"',
+      'set "WORK_DIR=%TEMP%\\model_app_hotel_rules_deploy"',
       'if not exist "%WORK_DIR%" mkdir "%WORK_DIR%"',
       'powershell -NoProfile -ExecutionPolicy Bypass -Command ^',
       '  "$all = [System.IO.File]::ReadAllText($env:SCRIPT_FILE, [System.Text.Encoding]::UTF8); $parts = $all -split \'::___RULES_START___\\r?\\n\', 2; if ($parts.Length -lt 2) { exit 1 }; $utf8NoBom = New-Object System.Text.UTF8Encoding($false); [System.IO.File]::WriteAllText((Join-Path $env:WORK_DIR \'firestore.rules\'), $parts[1], $utf8NoBom)"',
@@ -511,7 +542,7 @@ export function SettingsView({
       '::___RULES_START___',
     ];
     downloadScriptFile(
-      'Deploy-Firestore-Rules-Xayxana-Hotel.bat',
+      'Deploy-Firestore-Rules-Model-App-Hotel.bat',
       `${batLines.join('\r\n')}\r\n${normalizedRules}`
     );
   }
@@ -539,13 +570,13 @@ export function SettingsView({
       'echo "Done! Successfully deployed firestore.rules to $PROJECT_ID. Press Enter to close..."',
       'read -r _',
     ];
-    downloadScriptFile('Deploy-Firestore-Rules-Xayxana-Hotel.command', `${shLines.join('\n')}\n`);
+    downloadScriptFile('Deploy-Firestore-Rules-Model-App-Hotel.command', `${shLines.join('\n')}\n`);
   }
 
   function handleDownloadComputerInstaller() {
     downloadScriptFile(
-      'Install-Xayxana-Hotel.bat',
-      installXayxanaBatRaw.replace(/\r?\n/g, '\r\n')
+      'Install-Model-App-Hotel.bat',
+      installModelAppBatRaw.replace(/\r?\n/g, '\r\n')
     );
   }
 
@@ -1221,27 +1252,52 @@ export function SettingsView({
             },
             { key: 'payroll', label: 'ກຳນົດ & ຈ່າຍເງິນເດືອນ', icon: Wallet },
             { key: 'permissions', label: 'ກຳນົດສິດ & Gmail', icon: KeyRound },
+            { key: 'about', label: 'ກ່ຽວກັບລະບົບ', icon: Info },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
           const active = subTab === tab.key;
+          const isAboutTab = tab.key === 'about';
           return (
             <button
               key={tab.key}
               type="button"
+              data-license-allow={isAboutTab ? 'true' : undefined}
               onClick={() => setSubTab(tab.key)}
               className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
                 active
                   ? 'bg-gradient-to-r from-teal-100 via-emerald-50 to-sky-100 border-teal-400 text-teal-950 shadow-xs'
+                  : isAboutTab && resolvedEvaluatedLicense.isExpired
+                  ? 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100'
                   : 'border-transparent text-slate-600 hover:bg-slate-50'
               }`}
             >
               <Icon className="w-4 h-4" />
               <span>{tab.label}</span>
+              {isAboutTab && resolvedEvaluatedLicense.isExpired && (
+                <span className="px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">
+                  ໝົດອາຍຸ
+                </span>
+              )}
             </button>
           );
         })}
       </div>
+
+      {/* ========================================== */}
+      {/* TAB 5: ABOUT SYSTEM & CREATOR LICENSE RENEWAL */}
+      {/* ========================================== */}
+      {subTab === 'about' && (
+        <SystemAboutPanel
+          licenseDoc={licenseDoc}
+          evaluated={resolvedEvaluatedLicense}
+          licensePermissionBlocked={licensePermissionBlocked}
+          isAdmin={isAdmin}
+          uid={uid}
+          hotelName={hotelName}
+          onPreviewWarning={onPreviewLicenseWarning}
+        />
+      )}
 
       {/* ========================================== */}
       {/* TAB 1: HOTEL GENERAL SETTINGS & MEAL PRICES */}
@@ -2076,7 +2132,7 @@ export function SettingsView({
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-semibold text-slate-900">
-                        ເຊື່ອມຕໍ່ Firebase &amp; Deploy firestore.rules (Xayxana Hotel LTD)
+                        ເຊື່ອມຕໍ່ Firebase &amp; Deploy firestore.rules (Model App Hotel)
                       </h3>
                       {fbLockEnabled && fbSavedPin ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-[10px] font-semibold text-amber-900">
@@ -2093,7 +2149,7 @@ export function SettingsView({
                     <p className="text-xs text-slate-500 mt-0.5">
                       Project:{' '}
                       <span className="font-semibold text-slate-700">
-                        Xayxana Hotel LTD
+                        Model Apps All Hotel
                       </span>{' '}
                       (<span className="font-mono">{firebaseProjectId}</span>) · Owner Admin:{' '}
                       <span className="font-mono text-teal-800">{BOOTSTRAPPED_ADMIN_EMAIL}</span>
@@ -2271,7 +2327,7 @@ export function SettingsView({
                       className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>ດາວໂຫຼດຕົວຕິດຕັ້ງຄອມ (Install-Xayxana-Hotel.bat)</span>
+                      <span>ດາວໂຫຼດຕົວຕິດຕັ້ງຄອມ (Install-Model-App-Hotel.bat)</span>
                     </button>
 
                     <button
@@ -2337,7 +2393,7 @@ export function SettingsView({
                       ຄຳສັ່ງ CLI: <code className="font-mono text-slate-900">{rulesDeployCliCommand}</code>
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      Project No: <span className="font-mono">758534803511</span> · ເຂົ້າສູ່ລະບົບ Firebase ດ້ວຍ{' '}
+                      Project No: <span className="font-mono">124437418770</span> · ເຂົ້າສູ່ລະບົບ Firebase ດ້ວຍ{' '}
                       <span className="font-mono">{BOOTSTRAPPED_ADMIN_EMAIL}</span>
                     </span>
                   </div>

@@ -19,7 +19,18 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+export const isFirebaseConfigIncomplete =
+  !String(firebaseConfig.apiKey || '').trim() || !String(firebaseConfig.appId || '').trim();
+
+const safeRuntimeConfig = isFirebaseConfigIncomplete
+  ? {
+      ...firebaseConfig,
+      apiKey: 'AIzaSyPendingModelAppHotelWebConfig000000',
+      appId: '1:124437418770:web:0000000000000000000000',
+    }
+  : firebaseConfig;
+
+const app = initializeApp(safeRuntimeConfig);
 
 function createPersistentDb(): Firestore {
   const dbId =
@@ -112,7 +123,7 @@ export async function deployFirestoreRulesFromBrowser(
     const apiMsg = rulesetJson.error?.message || `HTTP ${rulesetRes.status}`;
     if (rulesetRes.status === 403) {
       throw new Error(
-        `ບັນຊີ (${result.user.email || ''}) ຍັງບໍ່ມີສິດແກ້ໄຂໂຄງການ ${cleanProject} (${apiMsg}) — ກະລຸນາເລືອກບັນຊີເຈົ້າຂອງໂຄງການ (xayxanahotel@gmail.com).`
+        `ບັນຊີ (${result.user.email || ''}) ຍັງບໍ່ມີສິດແກ້ໄຂໂຄງການ ${cleanProject} (${apiMsg}) — ກະລຸນາເລືອກບັນຊີເຈົ້າຂອງໂຄງການ (designingwebappsalls@gmail.com).`
       );
     }
     throw new Error(`ສ້າງ Ruleset ບໍ່ສຳເລັດ: ${apiMsg}`);
@@ -271,4 +282,6 @@ async function testConnection(): Promise<void> {
   }
 }
 
-void testConnection();
+if (!isFirebaseConfigIncomplete) {
+  void testConnection();
+}

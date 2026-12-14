@@ -2,8 +2,8 @@
 cd "$(dirname "$0")"
 
 echo "=============================================================="
-echo "  ຕົວຕິດຕັ້ງອັດຕະໂນມັດ — Xayxana Hotel"
-echo "  Project ID: xayxana-hotel-sonelay-ltd | Shortcut: Xayxana Hotel"
+echo "  ຕົວຕິດຕັ້ງອັດຕະໂນມັດ — Model App Hotel"
+echo "  Project ID: model-apps-all-hotel | Shortcut: Model App Hotel"
 echo "=============================================================="
 
 if ! command -v node >/dev/null 2>&1; then
@@ -14,6 +14,6 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
-node install-and-deploy.mjs --target=xayxana
+node install-and-deploy.mjs --target=model
 echo ""
 read -p "ສຳເລັດແລ້ວ! ກົດ Enter ເພື່ອປິດໜ້າຕ່າງ..."

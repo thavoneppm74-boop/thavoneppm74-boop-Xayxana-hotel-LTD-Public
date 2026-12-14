@@ -81,7 +81,7 @@ export function CustomerDisplayView() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const projectId = (
-      (firebaseConfig as { projectId?: string }).projectId || 'xayxana-hotel-sonelay-ltd'
+      (firebaseConfig as { projectId?: string }).projectId || 'model-apps-all-hotel'
     ).trim();
     const firebaseAppBase = `https://${projectId}.firebaseapp.com`;
     const webAppBase = `https://${projectId}.web.app`;
@@ -122,7 +122,7 @@ export function CustomerDisplayView() {
 
   // Prioritize live Firestore hotel info so changes in Settings reflect immediately
   const hotelName =
-    liveHotelInfo?.hotelName || payload?.hotel?.hotelName || 'Xayxana Hotel LTD';
+    liveHotelInfo?.hotelName || payload?.hotel?.hotelName || 'Model App Hotel';
   const hotelAddress =
     liveHotelInfo?.address ||
     payload?.hotel?.hotelAddress ||

@@ -1,10 +1,10 @@
 @echo off
 cd /d "%~dp0"
-title Xayxana Hotel - Auto Installer
+title Model App Hotel - Auto Installer
 
 echo ==============================================================
-echo   Xayxana Hotel (xayxana-hotel-sonelay-ltd)
-echo   Shortcut: Xayxana Hotel ^| Full-Screen Desktop App Mode
+echo   Model App Hotel (model-apps-all-hotel)
+echo   Shortcut: Model App Hotel ^| Full-Screen Desktop App Mode
 echo ==============================================================
 echo.
 
@@ -37,7 +37,7 @@ echo [OK] Found Node.js:
 echo.
 
 chcp 65001 >nul
-"%NODE_EXE%" "%~dp0install-and-deploy.mjs" --target=xayxana
+"%NODE_EXE%" "%~dp0install-and-deploy.mjs" --target=model
 if errorlevel 1 (
   echo.
   echo [!] Installation failed. Please check the error message above.
@@ -46,5 +46,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo Done! You can now double-click "Xayxana Hotel" on your Desktop.
+echo Done! You can now double-click "Model App Hotel" on your Desktop.
 pause

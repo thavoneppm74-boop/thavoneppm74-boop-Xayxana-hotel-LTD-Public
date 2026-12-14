@@ -17,6 +17,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import QRCode from 'qrcode';
+import firebaseConfig from '../../firebase-applet-config.json';
 import {
   BOOKING_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
@@ -79,11 +80,29 @@ export function CustomerDisplayView() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onlineUrl = `${window.location.origin}/?section=booking`;
+    const projectId = (
+      (firebaseConfig as { projectId?: string }).projectId || 'xayxana-hotel-sonelay-ltd'
+    ).trim();
+    const firebaseAppBase = `https://${projectId}.firebaseapp.com`;
+    const webAppBase = `https://${projectId}.web.app`;
+    const currentOrigin = window.location.origin.replace(/\/+$/, '');
+    const isLocalOrTemp =
+      !currentOrigin ||
+      currentOrigin.includes('run.app') ||
+      currentOrigin.includes('localhost') ||
+      currentOrigin.includes('127.0.0.1') ||
+      currentOrigin.includes('googleusercontent');
+    const publicOrigin =
+      isLocalOrTemp || currentOrigin === webAppBase || currentOrigin === firebaseAppBase
+        ? firebaseAppBase
+        : currentOrigin;
+
+    const onlineUrl = `${publicOrigin}/?section=booking`;
     void QRCode.toDataURL(onlineUrl, {
-      width: 240,
-      margin: 1,
-      color: { dark: '#0f172a', light: '#ffffff' },
+      width: 360,
+      margin: 3,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#000000', light: '#ffffff' },
     })
       .then((url) => setBookingQrUrl(url))
       .catch(() => setBookingQrUrl(''));

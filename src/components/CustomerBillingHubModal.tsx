@@ -7,7 +7,9 @@ import {
   CreditCard,
   ExternalLink,
   Film,
+  Globe,
   HelpCircle,
+  Maximize2,
   Monitor,
   Plus,
   Printer,
@@ -143,9 +145,33 @@ export function CustomerBillingHubModal({
   const [pushedCheckoutId, setPushedCheckoutId] = useState<string | null>(null);
 
   // Screen 2 & Screen 3 wireless/video config state
-  const [usePublicUrl, setUsePublicUrl] = useState(true);
+  const projectId = (
+    (firebaseConfig as { projectId?: string }).projectId || 'xayxana-hotel-sonelay-ltd'
+  ).trim();
+  const firebaseAppBase = `https://${projectId}.firebaseapp.com`;
+  const webAppBase = `https://${projectId}.web.app`;
+  const currentOrigin =
+    typeof window !== 'undefined' ? window.location.origin.replace(/\/+$/, '') : firebaseAppBase;
+  const isLocalOrTempOrigin =
+    !currentOrigin ||
+    currentOrigin.includes('run.app') ||
+    currentOrigin.includes('localhost') ||
+    currentOrigin.includes('127.0.0.1') ||
+    currentOrigin.includes('googleusercontent');
+  const isCustomPublicOrigin =
+    !isLocalOrTempOrigin && currentOrigin !== firebaseAppBase && currentOrigin !== webAppBase;
+
+  const [qrDomainMode, setQrDomainMode] = useState<'firebaseapp' | 'webapp' | 'current'>(() =>
+    isCustomPublicOrigin ? 'current' : 'firebaseapp'
+  );
   const [qrScreen2, setQrScreen2] = useState('');
   const [qrScreen3, setQrScreen3] = useState('');
+  const [enlargedQr, setEnlargedQr] = useState<{
+    title: string;
+    subtitle: string;
+    url: string;
+    dataUrl: string;
+  } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [videoConfig, setVideoConfig] = useState<HotelVideoDisplayConfig>(() =>
     readStoredVideoDisplayConfig()
@@ -159,13 +185,12 @@ export function CustomerBillingHubModal({
   const [screen2CloudOk, setScreen2CloudOk] = useState(false);
   const [screen2ManuallyCleared, setScreen2ManuallyCleared] = useState(false);
 
-  const projectId = (firebaseConfig as { projectId?: string }).projectId || '';
-  const publicOrigin = projectId ? `https://${projectId}.web.app` : '';
-  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-  const isAiStudioTemp =
-    currentOrigin.includes('run.app') || currentOrigin.includes('localhost');
   const effectiveOrigin =
-    usePublicUrl && publicOrigin ? publicOrigin : currentOrigin || publicOrigin;
+    qrDomainMode === 'webapp'
+      ? webAppBase
+      : qrDomainMode === 'current' && !isLocalOrTempOrigin
+      ? currentOrigin
+      : firebaseAppBase;
 
   const screen2Url = `${effectiveOrigin}/?display=customer`;
   const screen3Url = `${effectiveOrigin}/?display=video`;
@@ -188,6 +213,7 @@ export function CustomerBillingHubModal({
     setVideoConfig(readStoredVideoDisplayConfig());
     setFeedback(null);
     setScreen2ManuallyCleared(false);
+    setEnlargedQr(null);
   }, [open]);
 
   useEffect(() => {
@@ -201,21 +227,33 @@ export function CustomerBillingHubModal({
 
   useEffect(() => {
     if (!open) return;
-    void QRCode.toDataURL(screen2Url, {
-      width: 220,
-      margin: 1,
-      color: { dark: '#0f172a', light: '#ffffff' },
-    })
-      .then(setQrScreen2)
-      .catch(() => setQrScreen2(''));
+    let cancelled = false;
+    const qrOptions = {
+      width: 520,
+      margin: 3,
+      errorCorrectionLevel: 'M' as const,
+      color: { dark: '#000000', light: '#ffffff' },
+    };
 
-    void QRCode.toDataURL(screen3Url, {
-      width: 220,
-      margin: 1,
-      color: { dark: '#0f172a', light: '#ffffff' },
-    })
-      .then(setQrScreen3)
-      .catch(() => setQrScreen3(''));
+    void QRCode.toDataURL(screen2Url, qrOptions)
+      .then((url) => {
+        if (!cancelled) setQrScreen2(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrScreen2('');
+      });
+
+    void QRCode.toDataURL(screen3Url, qrOptions)
+      .then((url) => {
+        if (!cancelled) setQrScreen3(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrScreen3('');
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [open, screen2Url, screen3Url]);
 
   const subtotal = useMemo(() => cart.reduce((s, item) => s + item.total, 0), [cart]);
@@ -700,16 +738,6 @@ export function CustomerBillingHubModal({
               <span>ວິທີຕໍ່ຈໍ</span>
             </button>
           </div>
-
-          {publicOrigin && isAiStudioTemp && activeTab === 'screens' && (
-            <button
-              type="button"
-              onClick={() => setUsePublicUrl((prev) => !prev)}
-              className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer"
-            >
-              {usePublicUrl ? 'ລິ້ງຖາວອນ (Firebase)' : 'ລິ້ງປັດຈຸບັນ'}
-            </button>
-          )}
         </div>
 
         {feedback && (
@@ -1268,51 +1296,176 @@ export function CustomerBillingHubModal({
             </div>
 
             {/* Wireless Wi-Fi QR Codes for Both Screen 2 & Screen 3 */}
-            <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-3 flex flex-col items-center text-center space-y-2">
-                <div className="text-xs font-bold text-teal-950">QR ຈໍ 2 (ບິນລູກຄ້າ)</div>
-                {qrScreen2 ? (
-                  <img
-                    src={qrScreen2}
-                    alt="QR Screen 2"
-                    className="w-32 h-32 rounded-xl bg-white p-1.5 border border-slate-200"
-                  />
-                ) : (
-                  <QrCode className="w-24 h-24 text-slate-400" />
-                )}
-                <button
-                  type="button"
-                  onClick={() => void handleCopy('s2', screen2Url)}
-                  className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold cursor-pointer"
-                >
-                  {copiedKey === 's2' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                  <span>{copiedKey === 's2' ? 'ສຳເນົາແລ້ວ' : 'ສຳເນົາລິ້ງຈໍ 2'}</span>
-                </button>
+            <div className="lg:col-span-5 space-y-3">
+              {/* Domain Switcher (firebaseapp.com recommended for Laos / mobile scanners) */}
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
+                  <Globe className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                  <span>ເລືອກໂດເມນ QR (ຖ້າເປີດບໍ່ໄດ້ ໃຫ້ສະຫຼັບລອງອີກລິ້ງ):</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setQrDomainMode('firebaseapp')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                      qrDomainMode === 'firebaseapp'
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    firebaseapp.com (ແນະນຳ)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQrDomainMode('webapp')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                      qrDomainMode === 'webapp'
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    web.app
+                  </button>
+                  {isCustomPublicOrigin && (
+                    <button
+                      type="button"
+                      onClick={() => setQrDomainMode('current')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                        qrDomainMode === 'current'
+                          ? 'bg-teal-700 text-white border-teal-700'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      ໂດເມນປັດຈຸບັນ
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="rounded-2xl border border-sky-200 bg-sky-50/40 p-3 flex flex-col items-center text-center space-y-2">
-                <div className="text-xs font-bold text-sky-950">QR ຈໍ 3 (ວິດີໂອ)</div>
-                {qrScreen3 ? (
-                  <img
-                    src={qrScreen3}
-                    alt="QR Screen 3"
-                    className="w-32 h-32 rounded-xl bg-white p-1.5 border border-slate-200"
-                  />
-                ) : (
-                  <QrCode className="w-24 h-24 text-slate-400" />
-                )}
-                <button
-                  type="button"
-                  onClick={() => void handleCopy('s3', screen3Url)}
-                  className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold cursor-pointer"
-                >
-                  {copiedKey === 's3' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                  <span>{copiedKey === 's3' ? 'ສຳເນົາແລ້ວ' : 'ສຳເນົາລິ້ງຈໍ 3'}</span>
-                </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-3 flex flex-col items-center text-center space-y-2">
+                  <div className="text-xs font-bold text-teal-950">QR ຈໍ 2 (ບິນລູກຄ້າ)</div>
+                  {qrScreen2 ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEnlargedQr({
+                          title: 'QR ຈໍ 2 — ຈໍສະແດງບິນລູກຄ້າ',
+                          subtitle: 'ສະແກນດ້ວຍ iPad / ແທັບເລັດ / ໂທລະສັບ ເພື່ອເປີດຈໍ 2 ແບບໄຮ້ສາຍ',
+                          url: screen2Url,
+                          dataUrl: qrScreen2,
+                        })
+                      }
+                      className="group relative rounded-xl bg-white p-2 border border-slate-200 shadow-xs hover:border-teal-500 transition-colors cursor-pointer"
+                      title="ກົດເພື່ອຂະຫຍາຍ QR ໃຫ້ໃຫຍ່ຂຶ້ນ"
+                    >
+                      <img
+                        src={qrScreen2}
+                        alt="QR Screen 2"
+                        className="w-40 h-40 object-contain"
+                      />
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-teal-700 group-hover:underline">
+                        <Maximize2 className="w-3 h-3" />
+                        ກົດຂະຫຍາຍໃຫຍ່
+                      </span>
+                    </button>
+                  ) : (
+                    <QrCode className="w-24 h-24 text-slate-400" />
+                  )}
+                  <div
+                    className="w-full text-[10px] font-mono text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1 truncate"
+                    title={screen2Url}
+                  >
+                    {screen2Url}
+                  </div>
+                  <div className="w-full grid grid-cols-2 gap-1.5">
+                    <a
+                      href={screen2Url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold"
+                    >
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                      <span>ເປີດທົດສອບ</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy('s2', screen2Url)}
+                      className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      {copiedKey === 's2' ? (
+                        <Check className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <Copy className="w-3 h-3 shrink-0" />
+                      )}
+                      <span>{copiedKey === 's2' ? 'ສຳເນົາແລ້ວ' : 'ສຳເນົາລິ້ງ'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-sky-200 bg-sky-50/40 p-3 flex flex-col items-center text-center space-y-2">
+                  <div className="text-xs font-bold text-sky-950">QR ຈໍ 3 (ວິດີໂອ)</div>
+                  {qrScreen3 ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEnlargedQr({
+                          title: 'QR ຈໍ 3 — ຈໍວິດີໂອ & ສະໄລ້ໂຊໂຮງແຮມ',
+                          subtitle: 'ສະແກນດ້ວຍ Smart TV / ແທັບເລັດ / ໂທລະສັບ ເພື່ອເປີດຈໍ 3 ແບບໄຮ້ສາຍ',
+                          url: screen3Url,
+                          dataUrl: qrScreen3,
+                        })
+                      }
+                      className="group relative rounded-xl bg-white p-2 border border-slate-200 shadow-xs hover:border-sky-500 transition-colors cursor-pointer"
+                      title="ກົດເພື່ອຂະຫຍາຍ QR ໃຫ້ໃຫຍ່ຂຶ້ນ"
+                    >
+                      <img
+                        src={qrScreen3}
+                        alt="QR Screen 3"
+                        className="w-40 h-40 object-contain"
+                      />
+                      <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-sky-700 group-hover:underline">
+                        <Maximize2 className="w-3 h-3" />
+                        ກົດຂະຫຍາຍໃຫຍ່
+                      </span>
+                    </button>
+                  ) : (
+                    <QrCode className="w-24 h-24 text-slate-400" />
+                  )}
+                  <div
+                    className="w-full text-[10px] font-mono text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1 truncate"
+                    title={screen3Url}
+                  >
+                    {screen3Url}
+                  </div>
+                  <div className="w-full grid grid-cols-2 gap-1.5">
+                    <a
+                      href={screen3Url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-bold"
+                    >
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                      <span>ເປີດທົດສອບ</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy('s3', screen3Url)}
+                      className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      {copiedKey === 's3' ? (
+                        <Check className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <Copy className="w-3 h-3 shrink-0" />
+                      )}
+                      <span>{copiedKey === 's3' ? 'ສຳເນົາແລ້ວ' : 'ສຳເນົາລິ້ງ'}</span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <div className="col-span-2 rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-slate-600 text-center">
-                ສະແກນ QR ດ້ວຍ iPad / ແທັບເລັດ / ໂທລະສັບ / Smart TV ເພື່ອເຊື່ອມຕໍ່ແບບໄຮ້ສາຍຜ່ານ Wi-Fi ທັນທີ
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-[11px] text-slate-600 text-center">
+                ກົດທີ່ຮູບ QR ເພື່ອຂະຫຍາຍໃຫຍ່ ແລ້ວສະແກນດ້ວຍ iPad / ແທັບເລັດ / ໂທລະສັບ / Smart TV ເພື່ອເຊື່ອມຕໍ່ແບບໄຮ້ສາຍຜ່ານ Wi-Fi ທັນທີ
               </div>
             </div>
           </div>
@@ -1477,6 +1630,53 @@ export function CustomerBillingHubModal({
             </button>
           </div>
         </div>
+      </DraggableModal>
+
+      {/* Enlarged QR Code Modal for Effortless Scanning */}
+      <DraggableModal
+        open={Boolean(enlargedQr)}
+        onClose={() => setEnlargedQr(null)}
+        title={enlargedQr?.title || 'QR Code'}
+        maxWidthClass="max-w-md"
+      >
+        {enlargedQr && (
+          <div className="p-5 flex flex-col items-center text-center space-y-4">
+            <p className="text-xs text-slate-600">{enlargedQr.subtitle}</p>
+            <div className="rounded-2xl bg-white p-4 border-2 border-slate-200 shadow-sm">
+              <img
+                src={enlargedQr.dataUrl}
+                alt={enlargedQr.title}
+                className="w-72 h-72 object-contain"
+              />
+            </div>
+            <div className="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-mono text-slate-700 break-all">
+              {enlargedQr.url}
+            </div>
+            <div className="w-full grid grid-cols-2 gap-2">
+              <a
+                href={enlargedQr.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>ເປີດທົດສອບ</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => void handleCopy('enlarged', enlargedQr.url)}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+              >
+                {copiedKey === 'enlarged' ? (
+                  <Check className="w-4 h-4" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+                <span>{copiedKey === 'enlarged' ? 'ສຳເນົາແລ້ວ' : 'ສຳເນົາລິ້ງ'}</span>
+              </button>
+            </div>
+          </div>
+        )}
       </DraggableModal>
     </DraggableModal>
   );

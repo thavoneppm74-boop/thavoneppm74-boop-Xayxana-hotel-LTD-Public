@@ -8,7 +8,21 @@
         try {
           var params = new URLSearchParams(window.location.search);
           var displayMode = params.get('display');
-          if (displayMode === 'customer' || displayMode === 'video') return;
+          var rawHash = (window.location.hash || '').replace(/^#/, '');
+          var hashDisplay = new URLSearchParams(rawHash).get('display');
+          var path = (window.location.pathname || '').replace(/\/+$/, '').toLowerCase();
+          if (
+            displayMode === 'customer' ||
+            displayMode === 'video' ||
+            hashDisplay === 'customer' ||
+            hashDisplay === 'video' ||
+            rawHash === 'customer' ||
+            rawHash === 'video' ||
+            path === '/display/customer' ||
+            path === '/display/video'
+          ) {
+            return;
+          }
           var applyDesktopParityViewport = function () {
             var vp = document.getElementById('app-viewport');
             if (!vp) return;

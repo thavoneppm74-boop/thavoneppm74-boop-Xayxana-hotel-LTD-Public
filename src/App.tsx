@@ -2601,11 +2601,25 @@ function HotelAppShell() {
   );
 }
 
+function resolveDisplayMode(): 'customer' | 'video' | null {
+  if (typeof window === 'undefined') return null;
+  const searchDisplay = new URLSearchParams(window.location.search).get('display');
+  if (searchDisplay === 'customer' || searchDisplay === 'video') return searchDisplay;
+
+  const rawHash = window.location.hash.replace(/^#/, '');
+  if (rawHash === 'display=customer' || rawHash === 'customer') return 'customer';
+  if (rawHash === 'display=video' || rawHash === 'video') return 'video';
+  const hashDisplay = new URLSearchParams(rawHash).get('display');
+  if (hashDisplay === 'customer' || hashDisplay === 'video') return hashDisplay;
+
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  if (path === '/display/customer') return 'customer';
+  if (path === '/display/video') return 'video';
+  return null;
+}
+
 export default function App() {
-  const displayMode =
-    typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search).get('display')
-      : null;
+  const displayMode = resolveDisplayMode();
 
   if (displayMode === 'customer') {
     return (
